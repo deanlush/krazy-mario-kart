@@ -1,0 +1,2012 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" id="metaThemeColor" />
+  <title>Krazy Mario Kart</title>
+  <style>
+    /* =====================================================================
+       DESIGN TOKENS & THEME VARIABLES
+       100% offline — zero external fonts, CDNs, or libraries.
+       ===================================================================== */
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-elevated: #f8fafc;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #e11d48;
+      --primary-hover: #be123c;
+      --primary-soft: rgba(225, 29, 72, 0.12);
+      --blue: #2563eb;
+      --red: #dc2626;
+      --yellow: #eab308;
+      --purple: #7c3aed;
+      --success: #16a34a;
+      --success-soft: rgba(22, 163, 74, 0.14);
+      --danger: #dc2626;
+      --danger-soft: rgba(220, 38, 38, 0.12);
+      --shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+      --radius: 16px;
+      --radius-sm: 12px;
+      --nav-height: 70px;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0b1120;
+      --surface: #1e293b;
+      --surface-elevated: #0f172a;
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --border: #334155;
+      --primary: #f43f5e;
+      --primary-hover: #fb7185;
+      --primary-soft: rgba(244, 63, 94, 0.18);
+      --success: #22c55e;
+      --success-soft: rgba(34, 197, 94, 0.18);
+      --danger: #ef4444;
+      --danger-soft: rgba(239, 68, 68, 0.18);
+      --shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
+    }
+
+    /* =====================================================================
+       BASE RESET & MOBILE-FIRST APP SHELL
+       ===================================================================== */
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      overflow-x: hidden;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+
+    .app-shell {
+      max-width: 600px;
+      margin: 0 auto;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    .racing-stripe {
+      height: 5px;
+      width: 100%;
+      background: linear-gradient(90deg, var(--red) 0%, var(--red) 25%, var(--blue) 25%, var(--blue) 50%, var(--yellow) 50%, var(--yellow) 75%, var(--purple) 75%, var(--purple) 100%);
+      position: sticky;
+      top: 0;
+      z-index: 25;
+    }
+
+    .top-bar {
+      position: sticky;
+      top: 5px;
+      z-index: 20;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: calc(10px + env(safe-area-inset-top)) 14px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: var(--shadow);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--red), var(--purple));
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-weight: 900;
+      font-size: 16px;
+      flex-shrink: 0;
+      letter-spacing: -0.04em;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .brand p {
+      margin: 0;
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .icon-btn {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-elevated);
+      color: var(--text);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.94);
+    }
+
+    .main-content {
+      flex: 1;
+      padding: 14px 12px calc(var(--nav-height) + 26px + env(safe-area-inset-bottom));
+    }
+
+    .tab-panel {
+      display: none;
+      animation: fadeIn 0.16s ease;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 15px;
+      margin-bottom: 12px;
+      box-shadow: var(--shadow);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+
+    .muted {
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+
+    .row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .row-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    input[type="date"],
+    input[type="number"],
+    input[type="text"],
+    select,
+    textarea {
+      width: 100%;
+      padding: 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-elevated);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 15px;
+      font-weight: 600;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--primary);
+    }
+
+    .btn {
+      padding: 12px 16px;
+      border-radius: var(--radius-sm);
+      border: none;
+      font-family: var(--font);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 46px;
+      transition: transform 0.1s ease, opacity 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn:not(:disabled):active {
+      transform: scale(0.96);
+    }
+
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-soft { background: var(--primary-soft); color: var(--primary); }
+    .btn-secondary { background: var(--surface-elevated); color: var(--text); border: 1px solid var(--border); }
+    .btn-danger { background: var(--danger-soft); color: var(--danger); }
+    .btn-sm { padding: 8px 12px; min-height: 36px; font-size: 13px; border-radius: 10px; }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    /* =====================================================================
+       TAB 1: RACE ENTRY
+       ===================================================================== */
+    .edit-banner {
+      display: none;
+      background: rgba(234, 179, 8, 0.16);
+      border: 1px solid rgba(234, 179, 8, 0.5);
+      color: var(--text);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      font-size: 13px;
+      font-weight: 700;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .edit-banner.show { display: flex; }
+
+    .date-tally-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 6px;
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .date-tally-pill {
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-size: 12px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .player-race-row {
+      display: grid;
+      grid-template-columns: 1fr 126px 64px;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-elevated);
+      margin-bottom: 8px;
+    }
+
+    .player-name-tag {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .player-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .live-pts {
+      text-align: right;
+      font-size: 14px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: var(--primary);
+    }
+
+    .live-pts.zero { color: var(--text-muted); }
+
+    .inline-error {
+      display: none;
+      margin-top: 8px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--danger-soft);
+      color: var(--danger);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .inline-error.show { display: block; }
+
+    /* =====================================================================
+       TAB 2: STANDINGS (3-WAY TOGGLE)
+       ===================================================================== */
+    .segmented-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      padding: 4px;
+      border-radius: 12px;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      margin-bottom: 12px;
+    }
+
+    .seg-btn {
+      border: none;
+      border-radius: 9px;
+      padding: 10px 6px;
+      font-family: var(--font);
+      font-size: 13px;
+      font-weight: 700;
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+
+    .seg-btn.active {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .period-picker-controls {
+      display: grid;
+      grid-template-columns: 46px 1fr 46px;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .period-step-btn {
+      min-height: 46px;
+      padding: 0;
+      font-size: 20px;
+      font-weight: 800;
+    }
+
+    .standing-row {
+      padding: 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-elevated);
+      margin-bottom: 10px;
+    }
+
+    .standing-top {
+      display: grid;
+      grid-template-columns: 36px 1fr auto;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+
+    .rank-badge {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      font-weight: 900;
+      font-size: 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    .rank-badge.r1 { background: #facc15; color: #0f172a; border-color: #eab308; }
+    .rank-badge.r2 { background: #cbd5e1; color: #0f172a; border-color: #94a3b8; }
+    .rank-badge.r3 { background: #d97706; color: #ffffff; border-color: #b45309; }
+
+    .standing-name { font-size: 16px; font-weight: 800; }
+    .standing-sub { font-size: 12px; color: var(--text-muted); font-weight: 600; }
+    .standing-pts { font-size: 20px; font-weight: 900; font-variant-numeric: tabular-nums; text-align: right; }
+
+    .pts-bar-track {
+      height: 8px;
+      width: 100%;
+      border-radius: 999px;
+      background: var(--border);
+      overflow: hidden;
+    }
+
+    .pts-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.3s ease;
+    }
+
+    /* =====================================================================
+       TAB 3: HISTORY
+       ===================================================================== */
+    .date-group { margin-bottom: 16px; }
+
+    .date-group-header {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      margin-bottom: 8px;
+      box-shadow: var(--shadow);
+    }
+
+    .date-group-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .date-label { font-size: 15px; font-weight: 800; }
+    .day-totals-grid { display: flex; flex-wrap: wrap; gap: 6px; }
+
+    .day-chip {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: 8px;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+    }
+
+    .day-chip.winner {
+      background: rgba(234, 179, 8, 0.2);
+      border-color: #eab308;
+    }
+
+    .race-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px;
+      margin-bottom: 8px;
+      margin-left: 8px;
+    }
+
+    .race-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .race-results-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+      gap: 6px;
+    }
+
+    .race-res-pill {
+      padding: 6px 8px;
+      border-radius: 8px;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 4px;
+    }
+
+    /* =====================================================================
+       TAB 4: DICE (3x d6 ROLLER)
+       ===================================================================== */
+    .dice-stage {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin: 14px 0;
+    }
+
+    .die-face {
+      aspect-ratio: 1 / 1;
+      border-radius: 18px;
+      border: 3px solid rgba(15, 23, 42, 0.18);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 15px;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.18);
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+      user-select: none;
+    }
+
+    .die-face.rolling { animation: dieShake 0.4s ease-in-out infinite; }
+
+    @keyframes dieShake {
+      0% { transform: rotate(-6deg) scale(0.95); }
+      25% { transform: rotate(6deg) scale(1.03); }
+      50% { transform: rotate(-5deg) scale(0.97); }
+      75% { transform: rotate(5deg) scale(1.02); }
+      100% { transform: rotate(0deg) scale(1); }
+    }
+
+    .die-sub { font-size: 10px; font-weight: 700; opacity: 0.85; margin-top: 2px; }
+    .die-blue   { background: #2563eb; color: #ffffff; border-color: #1d4ed8; }
+    .die-red    { background: #dc2626; color: #ffffff; border-color: #b91c1c; }
+    .die-yellow { background: #facc15; color: #0f172a; border-color: #ca8a04; }
+    .die-purple { background: #7c3aed; color: #ffffff; border-color: #5b21b6; }
+    .die-black  { background: #0f172a; color: #f8fafc; border-color: #475569; }
+    .die-white  { background: #ffffff; color: #0f172a; border-color: #94a3b8; }
+
+    .die-face.matched {
+      transform: scale(1.05);
+      box-shadow: 0 0 0 4px var(--success), 0 8px 20px rgba(0, 0, 0, 0.25);
+    }
+
+    .swap-banner {
+      border-radius: var(--radius-sm);
+      padding: 14px;
+      text-align: center;
+      font-weight: 900;
+      font-size: 17px;
+      margin-bottom: 14px;
+      border: 2px solid var(--border);
+      background: var(--surface-elevated);
+    }
+
+    .swap-banner.swap {
+      background: var(--success-soft);
+      border-color: var(--success);
+      color: var(--success);
+    }
+
+    .swap-banner.noswap {
+      background: var(--surface-elevated);
+      border-color: var(--border);
+      color: var(--text-muted);
+    }
+
+    .roll-btn {
+      width: 100%;
+      min-height: 58px;
+      font-size: 18px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, var(--red), var(--purple));
+      color: #fff;
+      border: none;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 6px 16px rgba(124, 58, 237, 0.35);
+    }
+
+    .roll-btn:active { transform: scale(0.97); }
+
+    .roll-history-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-elevated);
+      margin-bottom: 6px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .mini-swatch {
+      display: inline-block;
+      width: 14px;
+      height: 14px;
+      border-radius: 4px;
+      border: 1px solid rgba(15, 23, 42, 0.3);
+      vertical-align: middle;
+      margin-right: 3px;
+    }
+
+    /* =====================================================================
+       TAB 5: SETTINGS
+       ===================================================================== */
+    .points-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .points-field label {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 3px;
+    }
+
+    .points-field input {
+      padding: 9px 10px;
+      font-size: 14px;
+      text-align: center;
+    }
+
+    /* =====================================================================
+       BOTTOM NAVIGATION BAR
+       ===================================================================== */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 600px;
+      height: calc(var(--nav-height) + env(safe-area-inset-bottom));
+      padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 3px;
+      z-index: 30;
+      box-shadow: 0 -2px 12px rgba(0, 0, 0, 0.08);
+    }
+
+    .nav-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      cursor: pointer;
+      font-family: var(--font);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 2px;
+    }
+
+    .nav-btn .nav-icon { font-size: 19px; line-height: 1; }
+    .nav-btn.active { color: var(--primary); background: var(--primary-soft); }
+
+    /* Toast & Custom Confirm Modal */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(var(--nav-height) + 16px + env(safe-area-inset-bottom));
+      transform: translateX(-50%) translateY(20px);
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 50;
+      max-width: 90%;
+      text-align: center;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+    }
+
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.58);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 60;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal-box {
+      width: 100%;
+      max-width: 360px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+    }
+
+    .modal-box h3 { margin: 0 0 8px; font-size: 17px; }
+    .modal-box p { margin: 0 0 16px; font-size: 14px; color: var(--text-muted); line-height: 1.45; }
+
+    .empty-state {
+      text-align: center;
+      padding: 24px 12px;
+      color: var(--text-muted);
+      font-size: 14px;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <div class="racing-stripe" aria-hidden="true"></div>
+
+    <!-- Top Header -->
+    <header class="top-bar">
+      <div class="brand">
+        <div class="brand-icon">KM</div>
+        <div>
+          <h1>Krazy Mario Kart</h1>
+          <p id="headerMeta">5 players • 0 races • Offline</p>
+        </div>
+      </div>
+      <button type="button" class="icon-btn" id="themeToggleBtn" aria-label="Toggle dark or light theme">🌙</button>
+    </header>
+
+    <main class="main-content">
+      <!-- ==================== TAB 1: RACE ==================== -->
+      <section id="tab-race" class="tab-panel active">
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title" id="raceFormTitle">Log Race Result</h2>
+            <span class="badge">Krazy F1</span>
+          </div>
+
+          <div class="edit-banner" id="editBanner">
+            <span id="editBannerText">Editing past race</span>
+            <button type="button" class="btn btn-secondary btn-sm" id="cancelEditBtn">Cancel Edit</button>
+          </div>
+
+          <div style="margin-bottom: 12px;">
+            <label for="raceDateInput" class="muted" style="display:block; font-weight:700; margin-bottom:4px;">Race Date</label>
+            <input type="date" id="raceDateInput" />
+            <div class="date-tally-bar" aria-live="polite">
+              <span id="raceDateTallyText">0 races logged — will be Race #1</span>
+              <span class="date-tally-pill" id="raceDateTallyBadge">Race #1</span>
+            </div>
+          </div>
+
+          <div id="racePlayersContainer"></div>
+
+          <div class="inline-error" id="raceError"></div>
+
+          <div class="row" style="margin-top: 12px;">
+            <button type="button" class="btn btn-primary" id="saveRaceBtn" style="flex: 1;">Save Race</button>
+            <button type="button" class="btn btn-secondary" id="resetRaceFormBtn">Clear</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 2: STANDINGS ==================== -->
+      <section id="tab-standings" class="tab-panel">
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Leaderboard</h2>
+            <span class="badge" id="standingsRaceCount">0 races</span>
+          </div>
+
+          <div class="segmented-3">
+            <button type="button" class="seg-btn active" id="standingsAllBtn">All-Time</button>
+            <button type="button" class="seg-btn" id="standingsMonthBtn">Monthly</button>
+            <button type="button" class="seg-btn" id="standingsDayBtn">Day Score</button>
+          </div>
+
+          <div id="standingsMonthPickerWrap" style="display: none; margin-bottom: 12px;">
+            <label for="standingsMonthSelect" class="muted" style="display:block; font-weight:700; margin-bottom:4px;">Months with Data</label>
+            <div class="period-picker-controls">
+              <button type="button" class="btn btn-secondary period-step-btn" id="standingsPrevMonthBtn" aria-label="Older month">‹</button>
+              <select id="standingsMonthSelect" aria-label="Select month with race data"></select>
+              <button type="button" class="btn btn-secondary period-step-btn" id="standingsNextMonthBtn" aria-label="Newer month">›</button>
+            </div>
+          </div>
+
+          <div id="standingsDayPickerWrap" style="display: none; margin-bottom: 12px;">
+            <label for="standingsDateSelect" class="muted" style="display:block; font-weight:700; margin-bottom:4px;">Dates with Data</label>
+            <div class="period-picker-controls">
+              <button type="button" class="btn btn-secondary period-step-btn" id="standingsPrevDateBtn" aria-label="Older date">‹</button>
+              <select id="standingsDateSelect" aria-label="Select date with race data"></select>
+              <button type="button" class="btn btn-secondary period-step-btn" id="standingsNextDateBtn" aria-label="Newer date">›</button>
+            </div>
+          </div>
+
+          <div id="standingsList"></div>
+          <p class="muted" style="margin: 8px 0 0; font-size: 12px;">
+            Tiebreaker: Standard F1 countback (most 1sts, then 2nds, down to 12ths).
+          </p>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: HISTORY ==================== -->
+      <section id="tab-history" class="tab-panel">
+        <div class="card" style="padding: 12px 15px;">
+          <div class="row" style="justify-content: space-between;">
+            <h2 class="card-title">Race History</h2>
+            <span class="muted" id="historySummary">0 races</span>
+          </div>
+        </div>
+        <div id="historyContainer"></div>
+      </section>
+
+      <!-- ==================== TAB 4: DICE ==================== -->
+      <section id="tab-dice" class="tab-panel">
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Controller-Swap Dice</h2>
+            <span class="badge" id="rollCountBadge">0 rolls</span>
+          </div>
+          <p class="muted" style="margin: 0 0 10px;">
+            Roll 3× d6. Match <strong>2 or more</strong> Switch colours (<strong>Blue, Red, Yellow, Purple</strong>) to swap. Black &amp; White are non-swap dice.
+          </p>
+
+          <div class="dice-stage">
+            <div class="die-face die-blue" id="die0">Blue<span class="die-sub">Switch</span></div>
+            <div class="die-face die-red" id="die1">Red<span class="die-sub">Switch</span></div>
+            <div class="die-face die-white" id="die2">White<span class="die-sub">No swap</span></div>
+          </div>
+
+          <div class="swap-banner noswap" id="swapBanner">Tap "Roll 3 Dice" to begin</div>
+
+          <button type="button" class="roll-btn" id="rollDiceBtn">🎲 Roll 3 Dice</button>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Session Rolls</h2>
+            <button type="button" class="btn btn-secondary btn-sm" id="clearRollsBtn">Clear</button>
+          </div>
+          <div id="rollHistoryList">
+            <div class="empty-state" style="padding: 12px;">No rolls in this session yet.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 5: SETTINGS ==================== -->
+      <section id="tab-settings" class="tab-panel">
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Appearance</h2>
+          </div>
+          <button type="button" class="btn btn-secondary" id="settingsThemeBtn" style="width: 100%;">Switch Dark / Light Theme</button>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Scoring Scale</h2>
+            <button type="button" class="btn btn-soft btn-sm" id="resetPointsBtn">Reset Defaults</button>
+          </div>
+          <p class="muted" style="margin: 0 0 10px;">
+            Changes immediately recalculate Standings and History.
+          </p>
+          <div class="points-grid" id="pointsEditorGrid"></div>
+          <button type="button" class="btn btn-primary" id="savePointsBtn" style="width: 100%;">Save Scoring Scale</button>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title" style="margin-bottom: 6px;">Backup &amp; Restore</h2>
+          <p class="muted" style="margin: 0 0 12px;">
+            Export a JSON backup of all races and your scoring scale, or restore/merge historical data.
+          </p>
+          <div class="row-wrap" style="margin-bottom: 10px;">
+            <button type="button" class="btn btn-primary" id="exportJsonBtn" style="flex: 1;">⬇ Export JSON</button>
+            <button type="button" class="btn btn-soft" id="copyJsonBtn" style="flex: 1;">📋 Copy JSON</button>
+          </div>
+
+          <div style="margin-bottom: 8px;">
+            <button type="button" class="btn btn-secondary" id="importFileBtn" style="width: 100%;">⬆ Import JSON File</button>
+            <input type="file" id="importFileInput" accept="application/json,.json" style="display: none;" />
+          </div>
+
+          <textarea id="pasteJsonInput" rows="3" placeholder="Or paste backup JSON here..."></textarea>
+          <div class="row-wrap" style="margin-top: 8px;">
+            <button type="button" class="btn btn-soft btn-sm" id="mergeJsonBtn" style="flex: 1;">Merge Races</button>
+            <button type="button" class="btn btn-danger btn-sm" id="replaceJsonBtn" style="flex: 1;">Replace All</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title" style="margin-bottom: 8px;">Danger Zone</h2>
+          <button type="button" class="btn btn-danger" id="clearAllDataBtn" style="width: 100%;">Clear All Data</button>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Navigation -->
+    <nav class="bottom-nav" aria-label="Main navigation">
+      <button type="button" class="nav-btn active" data-tab="race">
+        <span class="nav-icon">🏁</span>
+        <span>Race</span>
+      </button>
+      <button type="button" class="nav-btn" data-tab="standings">
+        <span class="nav-icon">🏆</span>
+        <span>Standings</span>
+      </button>
+      <button type="button" class="nav-btn" data-tab="history">
+        <span class="nav-icon">📜</span>
+        <span>History</span>
+      </button>
+      <button type="button" class="nav-btn" data-tab="dice">
+        <span class="nav-icon">🎲</span>
+        <span>Dice</span>
+      </button>
+      <button type="button" class="nav-btn" data-tab="settings">
+        <span class="nav-icon">⚙</span>
+        <span>Settings</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <!-- Custom Confirm Modal -->
+  <div class="modal-backdrop" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="modal-box">
+      <h3 id="confirmTitle">Are you sure?</h3>
+      <p id="confirmMessage">This action cannot be undone.</p>
+      <div class="row" style="justify-content: flex-end;">
+        <button type="button" class="btn btn-secondary btn-sm" id="confirmCancelBtn">Cancel</button>
+        <button type="button" class="btn btn-danger btn-sm" id="confirmOkBtn">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* =====================================================================
+         CONSTANTS & DEFAULT DATA
+         ===================================================================== */
+      const STORAGE_KEY = "krazy_mario_kart_v1";
+
+      const PLAYERS = [
+        { name: "Dean", color: "#2563eb" },
+        { name: "Katie", color: "#dc2626" },
+        { name: "Evie", color: "#eab308" },
+        { name: "Jess", color: "#7c3aed" },
+        { name: "Scarlett", color: "#10b981" }
+      ];
+
+      const DEFAULT_POINTS = {
+        1: 25, 2: 18, 3: 15, 4: 12, 5: 10, 6: 8,
+        7: 6, 8: 5, 9: 4, 10: 3, 11: 2, 12: 1,
+        nil: 0
+      };
+
+      const DICE_SIDES = [
+        { id: "blue", label: "Blue", isSwitch: true, hex: "#2563eb" },
+        { id: "red", label: "Red", isSwitch: true, hex: "#dc2626" },
+        { id: "yellow", label: "Yellow", isSwitch: true, hex: "#facc15" },
+        { id: "purple", label: "Purple", isSwitch: true, hex: "#7c3aed" },
+        { id: "black", label: "Black", isSwitch: false, hex: "#0f172a" },
+        { id: "white", label: "White", isSwitch: false, hex: "#ffffff" }
+      ];
+
+      const POS_OPTIONS = [
+        { val: "nil", label: "Nil" },
+        ...Array.from({ length: 12 }, (_, i) => ({ val: String(i + 1), label: ordinal(i + 1) }))
+      ];
+
+      /* =====================================================================
+         STATE & PERSISTENCE
+         ===================================================================== */
+      let state = loadState();
+      let editingRaceId = null;
+      let standingsMode = "all"; // "all" | "month" | "day"
+      let sessionRolls = [];
+      let pendingConfirmAction = null;
+
+      function uid() {
+        return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+      }
+
+      function todayISO() {
+        const d = new Date();
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, "0");
+        const day = String(d.getDate()).padStart(2, "0");
+        return `${y}-${m}-${day}`;
+      }
+
+      function ordinal(n) {
+        const num = Number(n);
+        if (!Number.isFinite(num)) return "Nil";
+        const s = ["th", "st", "nd", "rd"];
+        const v = num % 100;
+        return num + (s[(v - 20) % 10] || s[v] || s[0]);
+      }
+
+      function formatDateDisplay(iso) {
+        if (!iso || typeof iso !== "string") return iso;
+        const parts = iso.split("-");
+        if (parts.length !== 3) return iso;
+        const d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+        if (Number.isNaN(d.getTime())) return iso;
+        return d.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+      }
+
+      function formatMonthDisplay(ym) {
+        if (!ym || typeof ym !== "string") return ym;
+        const parts = ym.split("-");
+        if (parts.length !== 2) return ym;
+        const d = new Date(Number(parts[0]), Number(parts[1]) - 1, 1);
+        if (Number.isNaN(d.getTime())) return ym;
+        return d.toLocaleDateString(undefined, { month: "long", year: "numeric" });
+      }
+
+      function defaultState() {
+        return {
+          theme: window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light",
+          pointsScale: { ...DEFAULT_POINTS },
+          races: []
+        };
+      }
+
+      function sanitizePointsScale(raw) {
+        const out = { ...DEFAULT_POINTS };
+        if (raw && typeof raw === "object") {
+          Object.keys(DEFAULT_POINTS).forEach((k) => {
+            const v = Number(raw[k]);
+            if (Number.isFinite(v) && v >= 0) out[k] = Math.round(v);
+          });
+        }
+        return out;
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return defaultState();
+          const parsed = JSON.parse(raw);
+          return {
+            theme: parsed.theme === "dark" ? "dark" : "light",
+            pointsScale: sanitizePointsScale(parsed.pointsScale),
+            races: Array.isArray(parsed.races) ? parsed.races : []
+          };
+        } catch (err) {
+          return defaultState();
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          showToast("Storage full — export a JSON backup!");
+        }
+        updateHeaderMeta();
+      }
+
+      function pointsFor(pos) {
+        if (pos === null || pos === undefined || pos === "nil" || pos === "") {
+          return state.pointsScale.nil ?? 0;
+        }
+        return state.pointsScale[String(pos)] ?? 0;
+      }
+
+      /* =====================================================================
+         UI HELPERS
+         ===================================================================== */
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById("toast");
+        el.textContent = msg;
+        el.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove("show"), 2200);
+      }
+
+      function openConfirm(title, message, onConfirm) {
+        document.getElementById("confirmTitle").textContent = title;
+        document.getElementById("confirmMessage").textContent = message;
+        pendingConfirmAction = onConfirm;
+        document.getElementById("confirmModal").classList.add("open");
+      }
+
+      function closeConfirm() {
+        document.getElementById("confirmModal").classList.remove("open");
+        pendingConfirmAction = null;
+      }
+
+      document.getElementById("confirmCancelBtn").addEventListener("click", closeConfirm);
+      document.getElementById("confirmOkBtn").addEventListener("click", () => {
+        if (typeof pendingConfirmAction === "function") pendingConfirmAction();
+        closeConfirm();
+      });
+
+      function applyTheme() {
+        document.documentElement.setAttribute("data-theme", state.theme);
+        const isDark = state.theme === "dark";
+        document.getElementById("themeToggleBtn").textContent = isDark ? "☀️" : "🌙";
+        document.getElementById("metaThemeColor").setAttribute("content", isDark ? "#0b1120" : "#f1f5f9");
+      }
+
+      function toggleTheme() {
+        state.theme = state.theme === "dark" ? "light" : "dark";
+        applyTheme();
+        saveState();
+      }
+
+      document.getElementById("themeToggleBtn").addEventListener("click", toggleTheme);
+      document.getElementById("settingsThemeBtn").addEventListener("click", toggleTheme);
+
+      function updateHeaderMeta() {
+        const n = state.races.length;
+        document.getElementById("headerMeta").textContent = `5 players • ${n} race${n === 1 ? "" : "s"} • Offline`;
+      }
+
+      const navButtons = document.querySelectorAll(".nav-btn");
+      const tabPanels = document.querySelectorAll(".tab-panel");
+
+      function switchTab(tabName) {
+        navButtons.forEach((b) => b.classList.toggle("active", b.getAttribute("data-tab") === tabName));
+        tabPanels.forEach((p) => p.classList.toggle("active", p.id === "tab-" + tabName));
+        if (tabName === "standings") renderStandings();
+        if (tabName === "history") renderHistory();
+        if (tabName === "settings") renderPointsEditor();
+      }
+
+      navButtons.forEach((btn) => {
+        btn.addEventListener("click", () => switchTab(btn.getAttribute("data-tab")));
+      });
+
+      /* =====================================================================
+         TAB 1: RACE ENTRY
+         ===================================================================== */
+      const raceDateInput = document.getElementById("raceDateInput");
+      const racePlayersContainer = document.getElementById("racePlayersContainer");
+      const raceErrorEl = document.getElementById("raceError");
+
+      function buildRaceFormRows(presetResults) {
+        racePlayersContainer.innerHTML = PLAYERS.map((p) => {
+          const val = presetResults && presetResults[p.name] !== undefined ? String(presetResults[p.name]) : "nil";
+          return `
+            <div class="player-race-row" data-player="${p.name}">
+              <div class="player-name-tag">
+                <span class="player-dot" style="background:${p.color};"></span>
+                <span>${p.name}</span>
+              </div>
+              <select class="pos-select" data-player="${p.name}" aria-label="${p.name} position">
+                ${POS_OPTIONS.map((opt) => `<option value="${opt.val}" ${opt.val === val ? "selected" : ""}>${opt.label}</option>`).join("")}
+              </select>
+              <div class="live-pts zero" data-pts="${p.name}">0 pts</div>
+            </div>
+          `;
+        }).join("");
+
+        racePlayersContainer.querySelectorAll(".pos-select").forEach((sel) => {
+          sel.addEventListener("change", syncRaceDropdownConstraints);
+        });
+
+        syncRaceDropdownConstraints();
+      }
+
+      function getCurrentFormSelections() {
+        const results = {};
+        racePlayersContainer.querySelectorAll(".pos-select").forEach((sel) => {
+          results[sel.getAttribute("data-player")] = sel.value;
+        });
+        return results;
+      }
+
+      function syncRaceDropdownConstraints() {
+        const selections = getCurrentFormSelections();
+        const usedNumbers = new Set();
+        Object.values(selections).forEach((v) => {
+          if (v !== "nil") usedNumbers.add(v);
+        });
+
+        racePlayersContainer.querySelectorAll(".pos-select").forEach((sel) => {
+          const ownVal = sel.value;
+          Array.from(sel.options).forEach((opt) => {
+            if (opt.value === "nil") {
+              opt.disabled = false;
+            } else {
+              opt.disabled = usedNumbers.has(opt.value) && opt.value !== ownVal;
+            }
+          });
+          const playerName = sel.getAttribute("data-player");
+          const pts = pointsFor(ownVal);
+          const ptsEl = racePlayersContainer.querySelector(`[data-pts="${playerName}"]`);
+          if (ptsEl) {
+            ptsEl.textContent = `${pts} pt${pts === 1 ? "" : "s"}`;
+            ptsEl.classList.toggle("zero", pts === 0);
+          }
+        });
+
+        hideRaceError();
+      }
+
+      function showRaceError(msg) {
+        raceErrorEl.textContent = msg;
+        raceErrorEl.classList.add("show");
+      }
+
+      function hideRaceError() {
+        raceErrorEl.textContent = "";
+        raceErrorEl.classList.remove("show");
+      }
+
+      function updateRaceDateTally() {
+        const selectedDate = raceDateInput.value || todayISO();
+        const countForDate = state.races.filter((r) => r.date === selectedDate).length;
+        const textEl = document.getElementById("raceDateTallyText");
+        const badgeEl = document.getElementById("raceDateTallyBadge");
+
+        if (editingRaceId) {
+          const editingRace = state.races.find((r) => r.id === editingRaceId);
+          const sameDate = editingRace && editingRace.date === selectedDate;
+          textEl.textContent = sameDate
+            ? `Editing existing race (${countForDate} logged on this date)`
+            : `Moving to Race #${countForDate + 1} (${countForDate} logged on this date)`;
+          badgeEl.textContent = sameDate ? `Editing (${countForDate})` : `Race #${countForDate + 1}`;
+          return;
+        }
+
+        const nextRaceNum = countForDate + 1;
+        if (countForDate === 0) {
+          textEl.textContent = "0 races logged — will be Race #1";
+          badgeEl.textContent = "Race #1";
+        } else {
+          textEl.textContent = `Race #${nextRaceNum} on this date (${countForDate} logged)`;
+          badgeEl.textContent = `${countForDate} logged`;
+        }
+      }
+
+      raceDateInput.addEventListener("change", updateRaceDateTally);
+
+      function resetRaceForm() {
+        editingRaceId = null;
+        document.getElementById("raceFormTitle").textContent = "Log Race Result";
+        document.getElementById("saveRaceBtn").textContent = "Save Race";
+        document.getElementById("editBanner").classList.remove("show");
+        raceDateInput.value = todayISO();
+        buildRaceFormRows(null);
+        updateRaceDateTally();
+        hideRaceError();
+      }
+
+      function startEditingRace(raceId) {
+        const race = state.races.find((r) => r.id === raceId);
+        if (!race) return;
+        editingRaceId = race.id;
+        document.getElementById("raceFormTitle").textContent = "Edit Race Result";
+        document.getElementById("saveRaceBtn").textContent = "Update Race";
+        document.getElementById("editBannerText").textContent = `Editing race from ${formatDateDisplay(race.date)}`;
+        document.getElementById("editBanner").classList.add("show");
+        raceDateInput.value = race.date || todayISO();
+        buildRaceFormRows(race.results);
+        updateRaceDateTally();
+        switchTab("race");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
+      document.getElementById("cancelEditBtn").addEventListener("click", resetRaceForm);
+      document.getElementById("resetRaceFormBtn").addEventListener("click", resetRaceForm);
+
+      document.getElementById("saveRaceBtn").addEventListener("click", () => {
+        const date = raceDateInput.value || todayISO();
+        const results = getCurrentFormSelections();
+
+        const seen = {};
+        for (const p of PLAYERS) {
+          const v = results[p.name];
+          if (v !== "nil") {
+            if (seen[v]) {
+              showRaceError(`Tie detected: ${seen[v]} and ${p.name} are both ${ordinal(v)}. Each numbered position can only be used once.`);
+              return;
+            }
+            seen[v] = p.name;
+          }
+        }
+
+        if (editingRaceId) {
+          const idx = state.races.findIndex((r) => r.id === editingRaceId);
+          if (idx !== -1) {
+            state.races[idx].date = date;
+            state.races[idx].results = results;
+            state.races[idx].updatedAt = Date.now();
+            saveState();
+            showToast("Race updated!");
+          }
+          resetRaceForm();
+        } else {
+          state.races.push({
+            id: uid(),
+            date,
+            results,
+            createdAt: Date.now()
+          });
+          saveState();
+          showToast("Race saved!");
+          buildRaceFormRows(null);
+        }
+
+        updateRaceDateTally();
+        renderStandings();
+        renderHistory();
+      });
+
+      /* =====================================================================
+         TAB 2: STANDINGS (ALL-TIME, MONTHLY, DAY SCORE + F1 COUNTBACK)
+         ===================================================================== */
+      function computeStandings(races) {
+        const table = PLAYERS.map((p) => {
+          const counts = {};
+          for (let pos = 1; pos <= 12; pos++) counts[pos] = 0;
+          return {
+            name: p.name,
+            color: p.color,
+            points: 0,
+            racesPlayed: 0,
+            counts
+          };
+        });
+
+        const byName = {};
+        table.forEach((row) => { byName[row.name] = row; });
+
+        races.forEach((race) => {
+          if (!race.results) return;
+          PLAYERS.forEach((p) => {
+            const rawPos = race.results[p.name];
+            if (rawPos === null || rawPos === undefined || rawPos === "nil" || rawPos === "") {
+              byName[p.name].points += pointsFor("nil");
+              return;
+            }
+            const num = parseInt(rawPos, 10);
+            if (Number.isFinite(num) && num >= 1 && num <= 12) {
+              byName[p.name].points += pointsFor(num);
+              byName[p.name].racesPlayed += 1;
+              byName[p.name].counts[num] += 1;
+            }
+          });
+        });
+
+        // Sort by points desc, then F1 countback (1sts -> 2nds -> ... -> 12ths), then alphabetical
+        table.sort((a, b) => {
+          if (b.points !== a.points) return b.points - a.points;
+          for (let pos = 1; pos <= 12; pos++) {
+            if (b.counts[pos] !== a.counts[pos]) return b.counts[pos] - a.counts[pos];
+          }
+          return a.name.localeCompare(b.name);
+        });
+
+        return table;
+      }
+
+      function getMonthsWithDataSorted() {
+        const counts = {};
+        state.races.forEach((r) => {
+          if (!r.date || r.date.length < 7) return;
+          const ym = r.date.slice(0, 7);
+          counts[ym] = (counts[ym] || 0) + 1;
+        });
+        return Object.keys(counts)
+          .sort((a, b) => (a < b ? 1 : -1))
+          .map((month) => ({ month, count: counts[month] }));
+      }
+
+      function getDatesWithDataSorted() {
+        const counts = {};
+        state.races.forEach((r) => {
+          if (!r.date) return;
+          counts[r.date] = (counts[r.date] || 0) + 1;
+        });
+        return Object.keys(counts)
+          .sort((a, b) => (a < b ? 1 : -1))
+          .map((date) => ({ date, count: counts[date] }));
+      }
+
+      function syncStandingsMonthSelect(preferredMonth) {
+        const selectEl = document.getElementById("standingsMonthSelect");
+        const prevBtn = document.getElementById("standingsPrevMonthBtn");
+        const nextBtn = document.getElementById("standingsNextMonthBtn");
+        const months = getMonthsWithDataSorted();
+
+        if (months.length === 0) {
+          selectEl.innerHTML = `<option value="">No race months yet</option>`;
+          selectEl.disabled = true;
+          prevBtn.disabled = true;
+          nextBtn.disabled = true;
+          return "";
+        }
+
+        selectEl.disabled = false;
+        const currentVal = preferredMonth || selectEl.value;
+        const activeMonth = months.some((m) => m.month === currentVal) ? currentVal : months[0].month;
+
+        selectEl.innerHTML = months
+          .map((m) => `<option value="${m.month}" ${m.month === activeMonth ? "selected" : ""}>${formatMonthDisplay(m.month)} (${m.count} race${m.count === 1 ? "" : "s"})</option>`)
+          .join("");
+
+        const activeIndex = months.findIndex((m) => m.month === activeMonth);
+        prevBtn.disabled = activeIndex >= months.length - 1;
+        nextBtn.disabled = activeIndex <= 0;
+        return activeMonth;
+      }
+
+      function syncStandingsDateSelect(preferredDate) {
+        const selectEl = document.getElementById("standingsDateSelect");
+        const prevBtn = document.getElementById("standingsPrevDateBtn");
+        const nextBtn = document.getElementById("standingsNextDateBtn");
+        const dates = getDatesWithDataSorted();
+
+        if (dates.length === 0) {
+          selectEl.innerHTML = `<option value="">No race dates yet</option>`;
+          selectEl.disabled = true;
+          prevBtn.disabled = true;
+          nextBtn.disabled = true;
+          return "";
+        }
+
+        selectEl.disabled = false;
+        const currentVal = preferredDate || selectEl.value;
+        const activeDate = dates.some((d) => d.date === currentVal) ? currentVal : dates[0].date;
+
+        selectEl.innerHTML = dates
+          .map((d) => `<option value="${d.date}" ${d.date === activeDate ? "selected" : ""}>${d.date} (${d.count} race${d.count === 1 ? "" : "s"})</option>`)
+          .join("");
+
+        const activeIndex = dates.findIndex((d) => d.date === activeDate);
+        prevBtn.disabled = activeIndex >= dates.length - 1;
+        nextBtn.disabled = activeIndex <= 0;
+        return activeDate;
+      }
+
+      function renderStandings() {
+        document.getElementById("standingsMonthPickerWrap").style.display = standingsMode === "month" ? "block" : "none";
+        document.getElementById("standingsDayPickerWrap").style.display = standingsMode === "day" ? "block" : "none";
+
+        let filteredRaces = state.races;
+        if (standingsMode === "month") {
+          const selectedMonth = syncStandingsMonthSelect();
+          filteredRaces = selectedMonth ? state.races.filter((r) => (r.date || "").startsWith(selectedMonth)) : [];
+        } else if (standingsMode === "day") {
+          const selectedDate = syncStandingsDateSelect();
+          filteredRaces = selectedDate ? state.races.filter((r) => r.date === selectedDate) : [];
+        }
+
+        document.getElementById("standingsRaceCount").textContent =
+          `${filteredRaces.length} race${filteredRaces.length === 1 ? "" : "s"}`;
+
+        const listEl = document.getElementById("standingsList");
+        if (filteredRaces.length === 0) {
+          const emptyMsg = standingsMode === "month"
+            ? "No race months yet. Log a race to view Monthly Snapshot."
+            : standingsMode === "day"
+              ? "No race dates yet. Log a race to view Day Score."
+              : "No races logged yet. Head to the Race tab!";
+          listEl.innerHTML = `<div class="empty-state">${emptyMsg}</div>`;
+          return;
+        }
+
+        const rows = computeStandings(filteredRaces);
+        const maxPts = Math.max(1, rows[0].points);
+
+        listEl.innerHTML = rows.map((row, idx) => {
+          const rank = idx + 1;
+          const pct = Math.round((row.points / maxPts) * 100);
+          const wins = row.counts[1];
+          const badgeClass = rank === 1 ? "r1" : rank === 2 ? "r2" : rank === 3 ? "r3" : "";
+          return `
+            <div class="standing-row">
+              <div class="standing-top">
+                <div class="rank-badge ${badgeClass}">${rank}</div>
+                <div>
+                  <div class="standing-name">${row.name}</div>
+                  <div class="standing-sub">${row.racesPlayed} finished • ${wins} win${wins === 1 ? "" : "s"}</div>
+                </div>
+                <div class="standing-pts">${row.points} <span class="muted" style="font-size:12px;">pts</span></div>
+              </div>
+              <div class="pts-bar-track">
+                <div class="pts-bar-fill" style="width:${pct}%; background:${row.color};"></div>
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      function setStandingsMode(mode) {
+        standingsMode = mode;
+        document.getElementById("standingsAllBtn").classList.toggle("active", mode === "all");
+        document.getElementById("standingsMonthBtn").classList.toggle("active", mode === "month");
+        document.getElementById("standingsDayBtn").classList.toggle("active", mode === "day");
+        renderStandings();
+      }
+
+      document.getElementById("standingsAllBtn").addEventListener("click", () => setStandingsMode("all"));
+      document.getElementById("standingsMonthBtn").addEventListener("click", () => setStandingsMode("month"));
+      document.getElementById("standingsDayBtn").addEventListener("click", () => setStandingsMode("day"));
+
+      document.getElementById("standingsMonthSelect").addEventListener("change", () => {
+        syncStandingsMonthSelect();
+        renderStandings();
+      });
+
+      document.getElementById("standingsPrevMonthBtn").addEventListener("click", () => {
+        const months = getMonthsWithDataSorted();
+        const selectEl = document.getElementById("standingsMonthSelect");
+        const idx = months.findIndex((m) => m.month === selectEl.value);
+        if (idx !== -1 && idx < months.length - 1) {
+          syncStandingsMonthSelect(months[idx + 1].month);
+          renderStandings();
+        }
+      });
+
+      document.getElementById("standingsNextMonthBtn").addEventListener("click", () => {
+        const months = getMonthsWithDataSorted();
+        const selectEl = document.getElementById("standingsMonthSelect");
+        const idx = months.findIndex((m) => m.month === selectEl.value);
+        if (idx > 0) {
+          syncStandingsMonthSelect(months[idx - 1].month);
+          renderStandings();
+        }
+      });
+
+      document.getElementById("standingsDateSelect").addEventListener("change", () => {
+        syncStandingsDateSelect();
+        renderStandings();
+      });
+
+      document.getElementById("standingsPrevDateBtn").addEventListener("click", () => {
+        const dates = getDatesWithDataSorted();
+        const selectEl = document.getElementById("standingsDateSelect");
+        const idx = dates.findIndex((d) => d.date === selectEl.value);
+        if (idx !== -1 && idx < dates.length - 1) {
+          syncStandingsDateSelect(dates[idx + 1].date);
+          renderStandings();
+        }
+      });
+
+      document.getElementById("standingsNextDateBtn").addEventListener("click", () => {
+        const dates = getDatesWithDataSorted();
+        const selectEl = document.getElementById("standingsDateSelect");
+        const idx = dates.findIndex((d) => d.date === selectEl.value);
+        if (idx > 0) {
+          syncStandingsDateSelect(dates[idx - 1].date);
+          renderStandings();
+        }
+      });
+
+      /* =====================================================================
+         TAB 3: HISTORY
+         ===================================================================== */
+      function renderHistory() {
+        const container = document.getElementById("historyContainer");
+        document.getElementById("historySummary").textContent =
+          `${state.races.length} race${state.races.length === 1 ? "" : "s"}`;
+
+        if (state.races.length === 0) {
+          container.innerHTML = `<div class="card"><div class="empty-state">No race history yet. Log your first race!</div></div>`;
+          return;
+        }
+
+        const groups = {};
+        state.races.forEach((race) => {
+          const d = race.date || "Unknown";
+          if (!groups[d]) groups[d] = [];
+          groups[d].push(race);
+        });
+
+        const sortedDates = Object.keys(groups).sort((a, b) => (a < b ? 1 : -1));
+
+        container.innerHTML = sortedDates.map((dateKey) => {
+          const dayRaces = groups[dateKey].slice().sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+          const dayStandings = computeStandings(dayRaces);
+          const dayWinner = dayStandings[0];
+
+          const chipsHtml = dayStandings
+            .map((s, i) => `<span class="day-chip ${i === 0 && s.points > 0 ? "winner" : ""}">${i === 0 && s.points > 0 ? "🏆 " : ""}${s.name}: ${s.points}</span>`)
+            .join("");
+
+          const racesHtml = dayRaces.map((race, idx) => {
+            const raceNum = dayRaces.length - idx;
+            const resultsHtml = PLAYERS.map((p) => {
+              const pos = race.results ? race.results[p.name] : "nil";
+              const posText = pos === "nil" || !pos ? "Nil" : ordinal(pos);
+              const pts = pointsFor(pos);
+              return `
+                <div class="race-res-pill">
+                  <span><strong>${p.name}</strong></span>
+                  <span class="muted">${posText} • ${pts}</span>
+                </div>
+              `;
+            }).join("");
+
+            return `
+              <div class="race-card" data-race-id="${race.id}">
+                <div class="race-card-header">
+                  <strong style="font-size:13px;">Race #${raceNum}</strong>
+                  <div class="row" style="gap:6px;">
+                    <button type="button" class="btn btn-soft btn-sm" data-action="edit">Edit</button>
+                    <button type="button" class="btn btn-danger btn-sm" data-action="delete">Delete</button>
+                  </div>
+                </div>
+                <div class="race-results-grid">${resultsHtml}</div>
+              </div>
+            `;
+          }).join("");
+
+          return `
+            <div class="date-group">
+              <div class="date-group-header">
+                <div class="date-group-top">
+                  <span class="date-label">${formatDateDisplay(dateKey)}</span>
+                  <span class="badge">${dayRaces.length} race${dayRaces.length === 1 ? "" : "s"}</span>
+                </div>
+                <div class="day-totals-grid">${chipsHtml}</div>
+                ${dayWinner && dayWinner.points > 0 ? `<div class="muted" style="margin-top:6px; font-size:12px;">Day winner: <strong>${dayWinner.name}</strong> (${dayWinner.points} pts)</div>` : ""}
+              </div>
+              ${racesHtml}
+            </div>
+          `;
+        }).join("");
+      }
+
+      document.getElementById("historyContainer").addEventListener("click", (e) => {
+        const btn = e.target.closest("button[data-action]");
+        if (!btn) return;
+        const card = btn.closest(".race-card");
+        if (!card) return;
+        const raceId = card.getAttribute("data-race-id");
+        const action = btn.getAttribute("data-action");
+
+        if (action === "edit") {
+          startEditingRace(raceId);
+        } else if (action === "delete") {
+          openConfirm("Delete Race?", "Remove this race result from history and standings?", () => {
+            state.races = state.races.filter((r) => r.id !== raceId);
+            if (editingRaceId === raceId) resetRaceForm();
+            saveState();
+            updateRaceDateTally();
+            renderHistory();
+            renderStandings();
+            showToast("Race deleted");
+          });
+        }
+      });
+
+      /* =====================================================================
+         TAB 4: DICE (3x d6 ROLLER)
+         ===================================================================== */
+      let isRolling = false;
+
+      function applyDieFace(el, side, matched) {
+        el.className = `die-face die-${side.id}${matched ? " matched" : ""}`;
+        el.innerHTML = `${side.label}<span class="die-sub">${side.isSwitch ? "Switch" : "No swap"}</span>`;
+      }
+
+      document.getElementById("rollDiceBtn").addEventListener("click", () => {
+        if (isRolling) return;
+        isRolling = true;
+
+        const diceEls = [
+          document.getElementById("die0"),
+          document.getElementById("die1"),
+          document.getElementById("die2")
+        ];
+        const banner = document.getElementById("swapBanner");
+        banner.className = "swap-banner noswap";
+        banner.textContent = "Rolling...";
+
+        diceEls.forEach((el) => el.classList.add("rolling"));
+
+        const shuffleTimer = setInterval(() => {
+          diceEls.forEach((el) => {
+            const rand = DICE_SIDES[Math.floor(Math.random() * DICE_SIDES.length)];
+            el.className = `die-face die-${rand.id} rolling`;
+            el.innerHTML = `${rand.label}<span class="die-sub">${rand.isSwitch ? "Switch" : "No swap"}</span>`;
+          });
+        }, 70);
+
+        setTimeout(() => {
+          clearInterval(shuffleTimer);
+          const rolled = [
+            DICE_SIDES[Math.floor(Math.random() * DICE_SIDES.length)],
+            DICE_SIDES[Math.floor(Math.random() * DICE_SIDES.length)],
+            DICE_SIDES[Math.floor(Math.random() * DICE_SIDES.length)]
+          ];
+
+          const counts = {};
+          rolled.forEach((d) => { counts[d.id] = (counts[d.id] || 0) + 1; });
+
+          const swapSide = DICE_SIDES.find((d) => d.isSwitch && counts[d.id] >= 2) || null;
+
+          rolled.forEach((side, i) => {
+            const isMatched = Boolean(swapSide && side.id === swapSide.id);
+            applyDieFace(diceEls[i], side, isMatched);
+          });
+
+          if (swapSide) {
+            banner.className = "swap-banner swap";
+            banner.textContent = `SWAP: ${swapSide.label.toUpperCase()}!`;
+            if (navigator.vibrate) navigator.vibrate([80, 40, 80]);
+          } else {
+            banner.className = "swap-banner noswap";
+            banner.textContent = "No swap — roll again";
+          }
+
+          sessionRolls.unshift({
+            rolled,
+            swapLabel: swapSide ? `SWAP: ${swapSide.label}` : "No swap"
+          });
+          if (sessionRolls.length > 20) sessionRolls.pop();
+          renderRollHistory();
+          isRolling = false;
+        }, 420);
+      });
+
+      function renderRollHistory() {
+        document.getElementById("rollCountBadge").textContent =
+          `${sessionRolls.length} roll${sessionRolls.length === 1 ? "" : "s"}`;
+
+        const list = document.getElementById("rollHistoryList");
+        if (sessionRolls.length === 0) {
+          list.innerHTML = `<div class="empty-state" style="padding:12px;">No rolls in this session yet.</div>`;
+          return;
+        }
+
+        list.innerHTML = sessionRolls.map((r) => {
+          const swatches = r.rolled
+            .map((d) => `<span class="mini-swatch" style="background:${d.hex};" title="${d.label}"></span>`)
+            .join("");
+          const isSwap = r.swapLabel.startsWith("SWAP:");
+          return `
+            <div class="roll-history-item">
+              <span>${swatches} ${r.rolled.map((d) => d.label).join(" · ")}</span>
+              <span style="color:${isSwap ? "var(--success)" : "var(--text-muted)"};">${r.swapLabel}</span>
+            </div>
+          `;
+        }).join("");
+      }
+
+      document.getElementById("clearRollsBtn").addEventListener("click", () => {
+        sessionRolls = [];
+        renderRollHistory();
+      });
+
+      /* =====================================================================
+         TAB 5: SETTINGS (SCORING SCALE & JSON BACKUP)
+         ===================================================================== */
+      function renderPointsEditor() {
+        const grid = document.getElementById("pointsEditorGrid");
+        const keys = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "nil"];
+        grid.innerHTML = keys.map((k) => `
+          <div class="points-field">
+            <label for="pts_${k}">${k === "nil" ? "Nil" : ordinal(k)}</label>
+            <input type="number" id="pts_${k}" min="0" max="100" value="${state.pointsScale[k] ?? 0}" />
+          </div>
+        `).join("");
+      }
+
+      document.getElementById("savePointsBtn").addEventListener("click", () => {
+        const keys = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "nil"];
+        keys.forEach((k) => {
+          const el = document.getElementById("pts_" + k);
+          if (el) {
+            const val = parseInt(el.value, 10);
+            state.pointsScale[k] = Number.isFinite(val) && val >= 0 ? val : 0;
+          }
+        });
+        saveState();
+        syncRaceDropdownConstraints();
+        renderStandings();
+        renderHistory();
+        showToast("Scoring scale saved!");
+      });
+
+      document.getElementById("resetPointsBtn").addEventListener("click", () => {
+        state.pointsScale = { ...DEFAULT_POINTS };
+        saveState();
+        renderPointsEditor();
+        syncRaceDropdownConstraints();
+        renderStandings();
+        renderHistory();
+        showToast("Reset to Krazy F1 defaults");
+      });
+
+      function buildExportPayload() {
+        return JSON.stringify(
+          {
+            app: "Krazy Mario Kart",
+            exportedAt: new Date().toISOString(),
+            version: 1,
+            data: state
+          },
+          null,
+          2
+        );
+      }
+
+      document.getElementById("exportJsonBtn").addEventListener("click", () => {
+        try {
+          const payload = buildExportPayload();
+          const blob = new Blob([payload], { type: "application/json" });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = `krazy-mario-kart-backup-${todayISO()}.json`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          showToast("Backup exported!");
+        } catch (err) {
+          showToast("Export failed");
+        }
+      });
+
+      document.getElementById("copyJsonBtn").addEventListener("click", () => {
+        const ta = document.createElement("textarea");
+        ta.value = buildExportPayload();
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand("copy");
+          showToast("JSON copied to clipboard!");
+        } catch (err) {
+          showToast("Copy failed");
+        }
+        document.body.removeChild(ta);
+      });
+
+      function applyImportedJson(rawText, mode) {
+        try {
+          const parsed = JSON.parse(rawText);
+          const incoming = parsed.data ? parsed.data : parsed;
+          if (!incoming || !Array.isArray(incoming.races)) {
+            showToast("Invalid JSON: missing races array");
+            return;
+          }
+
+          if (mode === "replace") {
+            state.races = incoming.races;
+            if (incoming.pointsScale) {
+              state.pointsScale = sanitizePointsScale(incoming.pointsScale);
+            }
+            if (incoming.theme === "dark" || incoming.theme === "light") {
+              state.theme = incoming.theme;
+            }
+            showToast(`Replaced with ${incoming.races.length} race(s)`);
+          } else {
+            const existingIds = new Set(state.races.map((r) => r.id));
+            let added = 0;
+            incoming.races.forEach((r) => {
+              if (!r.id || !existingIds.has(r.id)) {
+                state.races.push({ ...r, id: r.id || uid() });
+                added++;
+              }
+            });
+            showToast(`Merged ${added} new race(s)`);
+          }
+
+          applyTheme();
+          saveState();
+          renderPointsEditor();
+          syncRaceDropdownConstraints();
+          updateRaceDateTally();
+          renderStandings();
+          renderHistory();
+        } catch (err) {
+          showToast("Could not parse JSON");
+        }
+      }
+
+      document.getElementById("importFileBtn").addEventListener("click", () => {
+        document.getElementById("importFileInput").click();
+      });
+
+      document.getElementById("importFileInput").addEventListener("change", (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          document.getElementById("pasteJsonInput").value = String(reader.result);
+          applyImportedJson(String(reader.result), "merge");
+        };
+        reader.readAsText(file);
+        e.target.value = "";
+      });
+
+      document.getElementById("mergeJsonBtn").addEventListener("click", () => {
+        const raw = document.getElementById("pasteJsonInput").value.trim();
+        if (!raw) {
+          showToast("Paste JSON first");
+          return;
+        }
+        applyImportedJson(raw, "merge");
+      });
+
+      document.getElementById("replaceJsonBtn").addEventListener("click", () => {
+        const raw = document.getElementById("pasteJsonInput").value.trim();
+        if (!raw) {
+          showToast("Paste JSON first");
+          return;
+        }
+        openConfirm("Replace All Data?", "This will overwrite your current races and scoring scale with the pasted JSON.", () => {
+          applyImportedJson(raw, "replace");
+        });
+      });
+
+      document.getElementById("clearAllDataBtn").addEventListener("click", () => {
+        openConfirm("Clear All Data?", "This permanently deletes all saved races and resets the scoring scale. Export a backup first if needed.", () => {
+          localStorage.removeItem(STORAGE_KEY);
+          state = defaultState();
+          applyTheme();
+          saveState();
+          resetRaceForm();
+          renderPointsEditor();
+          updateRaceDateTally();
+          renderStandings();
+          renderHistory();
+          showToast("All data cleared");
+        });
+      });
+
+      /* =====================================================================
+         INITIAL BOOT
+         ===================================================================== */
+      applyTheme();
+      raceDateInput.value = todayISO();
+      buildRaceFormRows(null);
+      updateRaceDateTally();
+      updateHeaderMeta();
+      renderPointsEditor();
+      renderStandings();
+    })();
+  </script>
+</body>
+</html>
