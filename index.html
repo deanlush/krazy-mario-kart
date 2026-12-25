@@ -2559,6 +2559,43 @@
         });
       });
 
+      /* ---------------- AUTO-PULL ON LAUNCH ---------------- */
+      async function autoPullOnLaunch() {
+        if (!navigator.onLine) return;
+        try {
+          const remote = await fetchRemoteResultsFile();
+          if (!remote.exists || !remote.data) return;
+          const incoming = remote.data.data ? remote.data.data : remote.data;
+          if (!incoming || !Array.isArray(incoming.races)) return;
+
+          const beforeCount = state.races.length;
+          const merged = mergeRaceLists(state.races, incoming.races);
+          const addedCount = merged.length - beforeCount;
+
+          state.races = merged;
+          if (incoming.pointsScale) state.pointsScale = sanitizePointsScale(incoming.pointsScale);
+          if (incoming.playerColors) state.playerColors = sanitizePlayerColors(incoming.playerColors);
+
+          saveState();
+          refreshRaceDotColors();
+          renderPlayerColorsEditor();
+          renderPointsEditor();
+          updateRaceDateTally();
+          renderStandings();
+          renderHistory();
+
+          ghConfig.lastSyncedAt = new Date().toISOString();
+          saveGhConfig();
+          setGhStatus(`Auto-synced on launch — ${merged.length} race(s)${addedCount > 0 ? ` (+${addedCount} new)` : ""}.`, "ok");
+          if (addedCount > 0) {
+            showToast(`Updated: +${addedCount} new race${addedCount === 1 ? "" : "s"}`);
+          }
+        } catch (err) {
+          // Silent fallback to localStorage when offline or unreachable
+          console.warn("Auto-pull skipped:", err);
+        }
+      }
+
       /* =====================================================================
          INITIAL BOOT
          ===================================================================== */
@@ -2571,6 +2608,7 @@
       populateGhInputs();
       renderPointsEditor();
       renderStandings();
+      autoPullOnLaunch();
     })();
   </script>
 </body>
