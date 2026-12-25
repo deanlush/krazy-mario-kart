@@ -1,0 +1,101 @@
+{
+  "app": "Krazy Mario Kart",
+  "version": 2,
+  "updatedAt": "2026-12-25T09:04:49.322Z",
+  "pointsScale": {
+    "1": 25,
+    "2": 18,
+    "3": 15,
+    "4": 12,
+    "5": 10,
+    "6": 8,
+    "7": 6,
+    "8": 5,
+    "9": 4,
+    "10": 3,
+    "11": 2,
+    "12": 1,
+    "nil": 0
+  },
+  "playerColors": {
+    "Dean": "#2563eb",
+    "Katie": "#7c3aed",
+    "Evie": "#ec4899",
+    "Jess": "#eab308",
+    "Scarlett": "#16a34a"
+  },
+  "races": [
+    {
+      "id": "my1zpdwgbybdz",
+      "date": "2026-12-24",
+      "results": {
+        "Dean": "4",
+        "Katie": "2",
+        "Evie": "1",
+        "Jess": "nil",
+        "Scarlett": "7"
+      },
+      "createdAt": 1798142646688
+    },
+    {
+      "id": "my1zpr29cqtfj",
+      "date": "2026-12-24",
+      "results": {
+        "Dean": "1",
+        "Katie": "2",
+        "Evie": "9",
+        "Jess": "4",
+        "Scarlett": "nil"
+      },
+      "createdAt": 1798142663745
+    },
+    {
+      "id": "my1zqgt01kvy7",
+      "date": "2026-12-24",
+      "results": {
+        "Dean": "1",
+        "Katie": "2",
+        "Evie": "nil",
+        "Jess": "4",
+        "Scarlett": "11"
+      },
+      "createdAt": 1798142697108
+    },
+    {
+      "id": "my1zqtmbajd7j",
+      "date": "2026-12-24",
+      "results": {
+        "Dean": "12",
+        "Katie": "1",
+        "Evie": "4",
+        "Jess": "8",
+        "Scarlett": "nil"
+      },
+      "createdAt": 1798142713716
+    },
+    {
+      "id": "my1zrr3ik6hk9",
+      "date": "2026-12-24",
+      "results": {
+        "Dean": "4",
+        "Katie": "nil",
+        "Evie": "1",
+        "Jess": "3",
+        "Scarlett": "2"
+      },
+      "createdAt": 1798142757102
+    },
+    {
+      "id": "my1zs15ea5avy",
+      "date": "2026-12-24",
+      "results": {
+        "Dean": "1",
+        "Katie": "nil",
+        "Evie": "2",
+        "Jess": "3",
+        "Scarlett": "5"
+      },
+      "createdAt": 1798142770130
+    }
+  ]
+}
