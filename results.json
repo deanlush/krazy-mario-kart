@@ -1,7 +1,7 @@
 {
   "app": "Krazy Mario Kart",
   "version": 2,
-  "updatedAt": "2026-12-26T18:40:53.109Z",
+  "updatedAt": "2026-12-26T18:41:15.126Z",
   "pointsScale": {
     "1": 25,
     "2": 18,
@@ -22,7 +22,7 @@
     "Katie": "#7c3aed",
     "Evie": "#ec4899",
     "Jess": "#eab308",
-    "Scarlett": "#800020"
+    "Scarlett": "#16a34a"
   },
   "races": [
     {
