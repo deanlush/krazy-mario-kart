@@ -1,7 +1,7 @@
 {
   "app": "Krazy Mario Kart",
   "version": 2,
-  "updatedAt": "2026-12-25T09:04:49.322Z",
+  "updatedAt": "2026-12-26T18:40:53.109Z",
   "pointsScale": {
     "1": 25,
     "2": 18,
@@ -22,7 +22,7 @@
     "Katie": "#7c3aed",
     "Evie": "#ec4899",
     "Jess": "#eab308",
-    "Scarlett": "#16a34a"
+    "Scarlett": "#800020"
   },
   "races": [
     {
@@ -96,6 +96,110 @@
         "Scarlett": "5"
       },
       "createdAt": 1798142770130
+    },
+    {
+      "id": "my4q96bznb429",
+      "date": "2026-12-26",
+      "results": {
+        "Dean": "1",
+        "Katie": "4",
+        "Evie": "nil",
+        "Jess": "12",
+        "Scarlett": "6"
+      },
+      "createdAt": 1798308172367,
+      "updatedAt": 1798308172367
+    },
+    {
+      "id": "my4qffah6rfbg",
+      "date": "2026-12-26",
+      "results": {
+        "Dean": "7",
+        "Katie": "nil",
+        "Evie": "1",
+        "Jess": "6",
+        "Scarlett": "4"
+      },
+      "createdAt": 1798308463913,
+      "updatedAt": 1798308463913
+    },
+    {
+      "id": "my4qlk34t360v",
+      "date": "2026-12-26",
+      "results": {
+        "Dean": "2",
+        "Katie": "1",
+        "Evie": "nil",
+        "Jess": "8",
+        "Scarlett": "3"
+      },
+      "createdAt": 1798308750064,
+      "updatedAt": 1798308750064
+    },
+    {
+      "id": "my4qs5eobaxqc",
+      "date": "2026-12-26",
+      "results": {
+        "Dean": "nil",
+        "Katie": "4",
+        "Evie": "2",
+        "Jess": "1",
+        "Scarlett": "5"
+      },
+      "createdAt": 1798309057632,
+      "updatedAt": 1798309057632
+    },
+    {
+      "id": "my4r24pujp5sr",
+      "date": "2026-12-26",
+      "results": {
+        "Dean": "nil",
+        "Katie": "1",
+        "Evie": "7",
+        "Jess": "11",
+        "Scarlett": "4"
+      },
+      "createdAt": 1798309523298,
+      "updatedAt": 1798309523298
+    },
+    {
+      "id": "my4r837nnh2uc",
+      "date": "2026-12-26",
+      "results": {
+        "Dean": "1",
+        "Katie": "nil",
+        "Evie": "8",
+        "Jess": "6",
+        "Scarlett": "2"
+      },
+      "createdAt": 1798309801283,
+      "updatedAt": 1798309801283
+    },
+    {
+      "id": "my4rd1njd1tai",
+      "date": "2026-12-26",
+      "results": {
+        "Dean": "5",
+        "Katie": "1",
+        "Evie": "4",
+        "Jess": "2",
+        "Scarlett": "nil"
+      },
+      "createdAt": 1798310032543,
+      "updatedAt": 1798310032543
+    },
+    {
+      "id": "my4rhzzz3usdr",
+      "date": "2026-12-26",
+      "results": {
+        "Dean": "1",
+        "Katie": "2",
+        "Evie": "4",
+        "Jess": "5",
+        "Scarlett": "nil"
+      },
+      "createdAt": 1798310263679,
+      "updatedAt": 1798310263679
     }
   ]
 }
