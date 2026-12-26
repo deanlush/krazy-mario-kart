@@ -147,7 +147,12 @@
 
     .main-content {
       flex: 1;
-      padding: 14px 12px calc(var(--nav-height) + 26px + env(safe-area-inset-bottom));
+      padding: 14px 12px calc(var(--nav-height) + 10px + env(safe-area-inset-bottom));
+    }
+
+    .tab-panel > .card:last-child,
+    .tab-panel > #historyContainer .date-group:last-child {
+      margin-bottom: 0;
     }
 
     .tab-panel {
@@ -461,6 +466,43 @@
       height: 100%;
       border-radius: 999px;
       transition: width 0.3s ease;
+    }
+
+    .standing-row {
+      cursor: pointer;
+    }
+
+    .standing-breakdown {
+      display: none;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border);
+      font-size: 12px;
+      color: var(--text-muted);
+      font-weight: 600;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .standing-row.expanded .standing-breakdown {
+      display: flex;
+    }
+
+    .breakdown-pill {
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .placed-pill {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-left: 6px;
     }
 
     /* =====================================================================
@@ -924,7 +966,10 @@
             <input type="date" id="raceDateInput" />
             <div class="date-tally-bar" aria-live="polite">
               <span id="raceDateTallyText">0 races logged — will be Race #1</span>
-              <span class="date-tally-pill" id="raceDateTallyBadge">Race #1</span>
+              <span style="display:flex; align-items:center; gap:6px;">
+                <span class="placed-pill" id="racePlacedText">0/5 placed</span>
+                <span class="date-tally-pill" id="raceDateTallyBadge">Race #1</span>
+              </span>
             </div>
           </div>
 
@@ -1037,7 +1082,7 @@
             <button type="button" class="btn btn-soft btn-sm" id="resetColorsBtn">Reset Defaults</button>
           </div>
           <p class="muted" style="margin: 0 0 8px;">
-            Tap a preset (including Burgundy) or use the rainbow button for any custom colour.
+            Tap a preset or use the rainbow button for any custom colour.
           </p>
           <div id="playerColorsEditor"></div>
         </div>
@@ -1048,7 +1093,7 @@
             <span class="badge" id="ghSyncBadge">Local only</span>
           </div>
           <p class="muted" style="margin: 0 0 10px;">
-            Share results via <code>results.json</code> in your GitHub repo. Your token stays strictly on this phone and is never committed or exported.
+            Share results via <code>results.json</code> in your GitHub repo. Your token stays strictly on this phone and is never committed or exported. <em>Note:</em> Deleting a race locally won't delete it from GitHub—it will re-appear on the next sync unless removed from <code>results.json</code>.
           </p>
 
           <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px;">
@@ -1431,9 +1476,27 @@
 
       document.getElementById("settingsThemeBtn").addEventListener("click", toggleTheme);
 
+      function formatSyncAge(iso) {
+        if (!iso) return null;
+        const ms = Date.now() - new Date(iso).getTime();
+        if (!Number.isFinite(ms) || ms < 0) return null;
+        const mins = Math.floor(ms / 60000);
+        if (mins < 1) return "Synced just now";
+        if (mins < 60) return `Synced ${mins}m ago`;
+        const hrs = Math.floor(mins / 60);
+        if (hrs < 24) return `Synced ${hrs}h ago`;
+        const days = Math.floor(hrs / 24);
+        return `Synced ${days}d ago`;
+      }
+
       function updateHeaderMeta() {
         const n = state.races.length;
-        const syncTag = ghConfig.token ? "GitHub Ready" : "Local";
+        let syncTag = ghConfig.token ? "GitHub Ready" : "Local";
+        if (!navigator.onLine) {
+          syncTag = "Offline";
+        } else if (ghConfig.lastSyncedAt) {
+          syncTag = formatSyncAge(ghConfig.lastSyncedAt) || syncTag;
+        }
         document.getElementById("headerMeta").textContent = `${PLAYER_NAMES.length} players • ${n} race${n === 1 ? "" : "s"} • ${syncTag}`;
       }
 
@@ -1528,6 +1591,11 @@
             ptsEl.classList.toggle("zero", pts === 0);
           }
         });
+
+        const placedEl = document.getElementById("racePlacedText");
+        if (placedEl) {
+          placedEl.textContent = `${usedNumbers.size}/${PLAYER_NAMES.length} placed`;
+        }
 
         hideRaceError();
       }
@@ -1801,13 +1869,43 @@
         const rows = computeStandings(filteredRaces);
         const maxPts = Math.max(1, rows[0].points);
 
+        function getTiebreakNote(rowsList, idx) {
+          const cur = rowsList[idx];
+          const prev = idx > 0 && rowsList[idx - 1].points === cur.points ? rowsList[idx - 1] : null;
+          const next = idx < rowsList.length - 1 && rowsList[idx + 1].points === cur.points ? rowsList[idx + 1] : null;
+          if (!prev && !next) return "";
+
+          const compare = (other) => {
+            for (let pos = 1; pos <= 12; pos++) {
+              if (cur.counts[pos] !== other.counts[pos]) {
+                return `Tiebreak: ${cur.counts[pos]}× ${ordinal(pos)}`;
+              }
+            }
+            return "Dead heat";
+          };
+
+          if (next) return compare(next);
+          return compare(prev);
+        }
+
         listEl.innerHTML = rows.map((row, idx) => {
           const rank = idx + 1;
           const pct = Math.round((row.points / maxPts) * 100);
           const wins = row.counts[1];
+          const tieNote = getTiebreakNote(rows, idx);
           const badgeClass = rank === 1 ? "r1" : rank === 2 ? "r2" : rank === 3 ? "r3" : "";
+          const breakdownPills = [];
+          for (let pos = 1; pos <= 12; pos++) {
+            if (row.counts[pos] > 0) {
+              breakdownPills.push(`<span class="breakdown-pill">${ordinal(pos)} ×${row.counts[pos]}</span>`);
+            }
+          }
+          const breakdownHtml = breakdownPills.length
+            ? breakdownPills.join("")
+            : `<span>No finished positions recorded.</span>`;
+
           return `
-            <div class="standing-row">
+            <div class="standing-row" role="button" tabindex="0" aria-expanded="false">
               <div class="standing-top">
                 <div class="rank-badge ${badgeClass}">${rank}</div>
                 <div>
@@ -1815,16 +1913,31 @@
                     <span class="player-dot" style="background:${row.color};"></span>
                     <span>${row.name}</span>
                   </div>
-                  <div class="standing-sub">${row.racesPlayed} finished • ${wins} win${wins === 1 ? "" : "s"}</div>
+                  <div class="standing-sub">${row.racesPlayed} finished • ${wins} win${wins === 1 ? "" : "s"}${tieNote ? ` • ${tieNote}` : ""}</div>
                 </div>
                 <div class="standing-pts">${row.points} <span class="muted" style="font-size:12px;">pts</span></div>
               </div>
               <div class="pts-bar-track">
                 <div class="pts-bar-fill" style="width:${pct}%; background:${row.color};"></div>
               </div>
+              <div class="standing-breakdown">${breakdownHtml}</div>
             </div>
           `;
         }).join("");
+
+        listEl.querySelectorAll(".standing-row").forEach((el) => {
+          const toggle = () => {
+            const expanded = el.classList.toggle("expanded");
+            el.setAttribute("aria-expanded", expanded ? "true" : "false");
+          };
+          el.addEventListener("click", toggle);
+          el.addEventListener("keydown", (e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              toggle();
+            }
+          });
+        });
       }
 
       function setStandingsMode(mode) {
