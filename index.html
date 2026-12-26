@@ -68,6 +68,7 @@
       background: var(--bg);
       color: var(--text);
       overflow-x: hidden;
+      overscroll-behavior-y: none;
       transition: background 0.2s ease, color 0.2s ease;
     }
 
@@ -147,7 +148,7 @@
 
     .main-content {
       flex: 1;
-      padding: 14px 12px calc(var(--nav-height) + 10px + env(safe-area-inset-bottom));
+      padding: 10px 12px calc(var(--nav-height) + 8px + env(safe-area-inset-bottom));
     }
 
     .tab-panel > .card:last-child,
@@ -323,14 +324,14 @@
 
     .player-race-row {
       display: grid;
-      grid-template-columns: 1fr 126px 64px;
+      grid-template-columns: 1fr 118px 60px;
       align-items: center;
       gap: 8px;
-      padding: 10px 12px;
+      padding: 8px 10px;
       border-radius: var(--radius-sm);
       border: 1px solid var(--border);
       background: var(--surface-elevated);
-      margin-bottom: 8px;
+      margin-bottom: 6px;
     }
 
     .player-name-tag {
@@ -486,6 +487,54 @@
 
     .standing-row.expanded .standing-breakdown {
       display: flex;
+    }
+
+    #tab-race .card {
+      padding: 12px;
+    }
+
+    #tab-race .card-header {
+      margin-bottom: 8px;
+    }
+
+    #tab-race input[type="date"],
+    #tab-race select {
+      padding: 9px 10px;
+    }
+
+    #tab-race .btn {
+      min-height: 42px;
+      padding: 10px 14px;
+    }
+
+    .app-version-footer {
+      text-align: center;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      padding: 8px 4px 2px;
+      letter-spacing: 0.01em;
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .toggle-row input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--primary);
+      cursor: pointer;
+      flex-shrink: 0;
     }
 
     .breakdown-pill {
@@ -1074,6 +1123,10 @@
             <h2 class="card-title">Appearance</h2>
           </div>
           <button type="button" class="btn btn-secondary" id="settingsThemeBtn" style="width: 100%;">Switch Dark / Light Theme</button>
+          <label class="toggle-row" for="alwaysShowSubtitlesToggle">
+            <span>Always show standings subtitles</span>
+            <input type="checkbox" id="alwaysShowSubtitlesToggle" checked />
+          </label>
         </div>
 
         <div class="card">
@@ -1170,6 +1223,8 @@
           <h2 class="card-title" style="margin-bottom: 8px;">Danger Zone</h2>
           <button type="button" class="btn btn-danger" id="clearAllDataBtn" style="width: 100%;">Clear All Data</button>
         </div>
+
+        <div class="app-version-footer" id="appVersionFooter">Version 4.0 • Updated 26 Dec 2026, 21:22 GMT</div>
       </section>
     </main>
 
@@ -1351,6 +1406,7 @@
       function defaultState() {
         return {
           theme: window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light",
+          alwaysShowSubtitles: true,
           pointsScale: { ...DEFAULT_POINTS },
           playerColors: { ...DEFAULT_PLAYER_COLORS },
           races: []
@@ -1375,6 +1431,7 @@
           const parsed = JSON.parse(raw);
           return {
             theme: parsed.theme === "dark" ? "dark" : "light",
+            alwaysShowSubtitles: typeof parsed.alwaysShowSubtitles === "boolean" ? parsed.alwaysShowSubtitles : true,
             pointsScale: sanitizePointsScale(parsed.pointsScale),
             playerColors: sanitizePlayerColors(parsed.playerColors),
             races: Array.isArray(parsed.races) ? parsed.races : []
@@ -1466,6 +1523,10 @@
         if (themeBtn) {
           themeBtn.textContent = isDark ? "☀️ Switch to Light Theme" : "🌙 Switch to Dark Theme";
         }
+        const subToggle = document.getElementById("alwaysShowSubtitlesToggle");
+        if (subToggle) {
+          subToggle.checked = state.alwaysShowSubtitles !== false;
+        }
       }
 
       function toggleTheme() {
@@ -1475,6 +1536,11 @@
       }
 
       document.getElementById("settingsThemeBtn").addEventListener("click", toggleTheme);
+      document.getElementById("alwaysShowSubtitlesToggle").addEventListener("change", (e) => {
+        state.alwaysShowSubtitles = Boolean(e.target.checked);
+        saveState();
+        renderStandings();
+      });
 
       function formatSyncAge(iso) {
         if (!iso) return null;
@@ -1904,8 +1970,9 @@
             ? breakdownPills.join("")
             : `<span>No finished positions recorded.</span>`;
 
+          const alwaysOpen = state.alwaysShowSubtitles !== false;
           return `
-            <div class="standing-row" role="button" tabindex="0" aria-expanded="false">
+            <div class="standing-row${alwaysOpen ? " expanded" : ""}" role="button" tabindex="0" aria-expanded="${alwaysOpen ? "true" : "false"}">
               <div class="standing-top">
                 <div class="rank-badge ${badgeClass}">${rank}</div>
                 <div>
@@ -1913,7 +1980,7 @@
                     <span class="player-dot" style="background:${row.color};"></span>
                     <span>${row.name}</span>
                   </div>
-                  <div class="standing-sub">${row.racesPlayed} finished • ${wins} win${wins === 1 ? "" : "s"}${tieNote ? ` • ${tieNote}` : ""}</div>
+                  <div class="standing-sub">${wins} win${wins === 1 ? "" : "s"}${tieNote ? ` • ${tieNote}` : ""}</div>
                 </div>
                 <div class="standing-pts">${row.points} <span class="muted" style="font-size:12px;">pts</span></div>
               </div>
