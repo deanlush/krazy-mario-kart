@@ -217,7 +217,7 @@
       overflow-x: hidden;
       -webkit-overflow-scrolling: touch;
       overscroll-behavior-y: contain;
-      padding: 12px 12px calc(var(--nav-height) + 36px + env(safe-area-inset-bottom));
+      padding: 12px 12px calc(var(--nav-height) + 64px + env(safe-area-inset-bottom));
     }
 
     .tab-panel > .card:last-child,
@@ -767,7 +767,7 @@
     .die-red    { background: #dc2626; color: #ffffff; border-color: #b91c1c; }
     .die-yellow { background: #facc15; color: #0f172a; border-color: #ca8a04; }
     .die-purple { background: #7c3aed; color: #ffffff; border-color: #5b21b6; }
-    .die-black  { background: #0f172a; color: #f8fafc; border-color: #475569; }
+    .die-green  { background: #16a34a; color: #ffffff; border-color: #15803d; }
     .die-white  { background: #ffffff; color: #0f172a; border-color: #94a3b8; }
 
     .die-face.matched {
@@ -842,7 +842,7 @@
        ===================================================================== */
     .points-grid {
       display: grid;
-      grid-template-columns: repeat(5, 1fr);
+      grid-template-columns: repeat(4, 1fr);
       gap: 5px;
       margin-bottom: 10px;
     }
@@ -1245,6 +1245,34 @@
 
       <!-- ==================== TAB 5: SETTINGS ==================== -->
       <section id="tab-settings" class="tab-panel">
+        <details class="advanced-bubble" id="settingsHistoryBubble">
+          <summary class="advanced-bubble-summary">Race History</summary>
+          <div class="advanced-bubble-body" style="padding-top: 4px;">
+            <button type="button" class="btn btn-soft" id="openHistoryTabBtn" style="width: 100%;">📜 Open Race History</button>
+          </div>
+        </details>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Scoring Scale</h2>
+          </div>
+          <p class="muted" style="margin: 0 0 10px;">
+            Changes immediately recalculate Standings and History.
+          </p>
+          <div class="points-grid" id="pointsEditorGrid"></div>
+          <div class="row">
+            <button type="button" class="btn btn-primary" id="savePointsBtn" style="flex: 1;">Save Scoring Scale</button>
+            <button type="button" class="btn btn-soft" id="resetPointsBtn" style="flex: 1;">Reset Defaults</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Appearance</h2>
+          </div>
+          <button type="button" class="btn btn-secondary" id="settingsThemeBtn" style="width: 100%;">Switch Dark / Light Theme</button>
+        </div>
+
         <div class="card">
           <div class="card-header">
             <h2 class="card-title">Refresh Data</h2>
@@ -1269,102 +1297,81 @@
         <details class="advanced-bubble" id="advancedSettingsBubble">
           <summary class="advanced-bubble-summary">Advanced Settings</summary>
           <div class="advanced-bubble-body">
-        <div class="card">
-          <div class="card-header">
-            <h2 class="card-title">GitHub Cloud Sync</h2>
-            <span class="badge" id="ghSyncBadge">Local only</span>
-          </div>
-          <p class="muted" style="margin: 0 0 10px;">
-            Share results via <code>results.json</code> in your GitHub repo. Your token stays strictly on this phone and is never committed or exported. <em>Note:</em> Deleting a race locally won't delete it from GitHub—it will re-appear on the next sync unless removed from <code>results.json</code>.
-          </p>
+            <div class="card">
+              <div class="card-header">
+                <h2 class="card-title">GitHub Cloud Sync</h2>
+                <span class="badge" id="ghSyncBadge">Local only</span>
+              </div>
+              <p class="muted" style="margin: 0 0 10px;">
+                Share results via <code>results.json</code> in your GitHub repo. Your token stays strictly on this phone and is never committed or exported. <em>Note:</em> Deleting a race locally won't delete it from GitHub—it will re-appear on the next sync unless removed from <code>results.json</code>.
+              </p>
 
-          <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px;">
-            <div>
-              <label for="ghOwnerInput" class="field-label">GitHub Username</label>
-              <input type="text" id="ghOwnerInput" placeholder="deanlush" />
+              <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px;">
+                <div>
+                  <label for="ghOwnerInput" class="field-label">GitHub Username</label>
+                  <input type="text" id="ghOwnerInput" placeholder="deanlush" />
+                </div>
+                <div>
+                  <label for="ghRepoInput" class="field-label">Repository</label>
+                  <input type="text" id="ghRepoInput" placeholder="krazy-mario-kart" />
+                </div>
+              </div>
+
+              <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px;">
+                <div>
+                  <label for="ghBranchInput" class="field-label">Branch</label>
+                  <input type="text" id="ghBranchInput" placeholder="main" />
+                </div>
+                <div>
+                  <label for="ghPathInput" class="field-label">File Path</label>
+                  <input type="text" id="ghPathInput" placeholder="results.json" />
+                </div>
+              </div>
+
+              <div style="margin-bottom: 10px;">
+                <label for="ghTokenInput" class="field-label">Fine-Grained PAT (Contents: Read &amp; Write)</label>
+                <input type="password" id="ghTokenInput" placeholder="github_pat_... (stored locally only)" autocomplete="off" />
+              </div>
+
+              <div class="row-wrap" style="margin-bottom: 8px;">
+                <button type="button" class="btn btn-secondary" id="ghSaveConfigBtn" style="flex: 1;">Save Config</button>
+                <button type="button" class="btn btn-soft" id="ghPullBtn" style="flex: 1;">⬇ Pull Latest</button>
+                <button type="button" class="btn btn-primary" id="ghPushBtn" style="flex: 1;">⬆ Sync &amp; Push</button>
+              </div>
+
+              <div class="sync-status" id="ghSyncStatus">Not synced yet. Configure repo details or tap Pull Latest to load shared results.</div>
             </div>
-            <div>
-              <label for="ghRepoInput" class="field-label">Repository</label>
-              <input type="text" id="ghRepoInput" placeholder="krazy-mario-kart" />
+
+            <div class="card">
+              <h2 class="card-title" style="margin-bottom: 6px;">Backup &amp; Restore</h2>
+              <p class="muted" style="margin: 0 0 12px;">
+                Export a JSON backup of all races, colours, and your scoring scale, or restore/merge historical data.
+              </p>
+              <div class="row-wrap" style="margin-bottom: 10px;">
+                <button type="button" class="btn btn-primary" id="exportJsonBtn" style="flex: 1;">⬇ Export JSON</button>
+                <button type="button" class="btn btn-soft" id="copyJsonBtn" style="flex: 1;">📋 Copy JSON</button>
+              </div>
+
+              <div style="margin-bottom: 8px;">
+                <button type="button" class="btn btn-secondary" id="importFileBtn" style="width: 100%;">⬆ Import JSON File</button>
+                <input type="file" id="importFileInput" accept="application/json,.json" style="display: none;" />
+              </div>
+
+              <textarea id="pasteJsonInput" rows="3" placeholder="Or paste backup JSON here..."></textarea>
+              <div class="row-wrap" style="margin-top: 8px;">
+                <button type="button" class="btn btn-soft btn-sm" id="mergeJsonBtn" style="flex: 1;">Merge Races</button>
+                <button type="button" class="btn btn-danger btn-sm" id="replaceJsonBtn" style="flex: 1;">Replace All</button>
+              </div>
             </div>
-          </div>
 
-          <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px;">
-            <div>
-              <label for="ghBranchInput" class="field-label">Branch</label>
-              <input type="text" id="ghBranchInput" placeholder="main" />
+            <div class="card">
+              <h2 class="card-title" style="margin-bottom: 8px;">Danger Zone</h2>
+              <button type="button" class="btn btn-danger" id="clearAllDataBtn" style="width: 100%;">Clear All Data</button>
             </div>
-            <div>
-              <label for="ghPathInput" class="field-label">File Path</label>
-              <input type="text" id="ghPathInput" placeholder="results.json" />
-            </div>
-          </div>
-
-          <div style="margin-bottom: 10px;">
-            <label for="ghTokenInput" class="field-label">Fine-Grained PAT (Contents: Read &amp; Write)</label>
-            <input type="password" id="ghTokenInput" placeholder="github_pat_... (stored locally only)" autocomplete="off" />
-          </div>
-
-          <div class="row-wrap" style="margin-bottom: 8px;">
-            <button type="button" class="btn btn-secondary" id="ghSaveConfigBtn" style="flex: 1;">Save Config</button>
-            <button type="button" class="btn btn-soft" id="ghPullBtn" style="flex: 1;">⬇ Pull Latest</button>
-            <button type="button" class="btn btn-primary" id="ghPushBtn" style="flex: 1;">⬆ Sync &amp; Push</button>
-          </div>
-
-          <div class="sync-status" id="ghSyncStatus">Not synced yet. Configure repo details or tap Pull Latest to load shared results.</div>
-        </div>
-
-        <div class="card">
-          <div class="card-header">
-            <h2 class="card-title">Scoring Scale</h2>
-          </div>
-          <p class="muted" style="margin: 0 0 10px;">
-            Changes immediately recalculate Standings and History.
-          </p>
-          <div class="points-grid" id="pointsEditorGrid"></div>
-          <div class="row">
-            <button type="button" class="btn btn-primary" id="savePointsBtn" style="flex: 1;">Save Scoring Scale</button>
-            <button type="button" class="btn btn-soft" id="resetPointsBtn" style="flex: 1;">Reset Defaults</button>
-          </div>
-        </div>
-
-        <div class="card">
-          <h2 class="card-title" style="margin-bottom: 6px;">Backup &amp; Restore</h2>
-          <p class="muted" style="margin: 0 0 12px;">
-            Export a JSON backup of all races, colours, and your scoring scale, or restore/merge historical data.
-          </p>
-          <div class="row-wrap" style="margin-bottom: 10px;">
-            <button type="button" class="btn btn-primary" id="exportJsonBtn" style="flex: 1;">⬇ Export JSON</button>
-            <button type="button" class="btn btn-soft" id="copyJsonBtn" style="flex: 1;">📋 Copy JSON</button>
-          </div>
-
-          <div style="margin-bottom: 8px;">
-            <button type="button" class="btn btn-secondary" id="importFileBtn" style="width: 100%;">⬆ Import JSON File</button>
-            <input type="file" id="importFileInput" accept="application/json,.json" style="display: none;" />
-          </div>
-
-          <textarea id="pasteJsonInput" rows="3" placeholder="Or paste backup JSON here..."></textarea>
-          <div class="row-wrap" style="margin-top: 8px;">
-            <button type="button" class="btn btn-soft btn-sm" id="mergeJsonBtn" style="flex: 1;">Merge Races</button>
-            <button type="button" class="btn btn-danger btn-sm" id="replaceJsonBtn" style="flex: 1;">Replace All</button>
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="card-header">
-            <h2 class="card-title">Appearance</h2>
-          </div>
-          <button type="button" class="btn btn-secondary" id="settingsThemeBtn" style="width: 100%;">Switch Dark / Light Theme</button>
-        </div>
-
-        <div class="card">
-          <h2 class="card-title" style="margin-bottom: 8px;">Danger Zone</h2>
-          <button type="button" class="btn btn-danger" id="clearAllDataBtn" style="width: 100%;">Clear All Data</button>
-        </div>
           </div>
         </details>
 
-        <div class="app-version-footer" id="appVersionFooter">Version 4.8 • Updated 27 Dec 2026, 12:27 GMT</div>
+        <div class="app-version-footer" id="appVersionFooter">Version 4.9 • Updated 27 Dec 2026, 12:42 GMT</div>
       </section>
     </main>
 
@@ -1377,10 +1384,6 @@
       <button type="button" class="nav-btn" data-tab="standings">
         <span class="nav-icon">🏆</span>
         <span>Standings</span>
-      </button>
-      <button type="button" class="nav-btn" data-tab="history">
-        <span class="nav-icon">📜</span>
-        <span>History</span>
       </button>
       <button type="button" class="nav-btn" data-tab="dice">
         <span class="nav-icon">🎲</span>
@@ -1452,7 +1455,7 @@
         { id: "red", label: "Red", isSwitch: true, hex: "#dc2626" },
         { id: "yellow", label: "Yellow", isSwitch: true, hex: "#facc15" },
         { id: "purple", label: "Purple", isSwitch: true, hex: "#7c3aed" },
-        { id: "black", label: "Black", isSwitch: false, hex: "#0f172a" },
+        { id: "green", label: "Green", isSwitch: false, hex: "#16a34a" },
         { id: "white", label: "White", isSwitch: false, hex: "#ffffff" }
       ];
 
@@ -1703,6 +1706,7 @@
           }
         }
       }
+      document.getElementById("openHistoryTabBtn").addEventListener("click", () => switchTab("history"));
       document.getElementById("settingsRefreshBtn").addEventListener("click", async () => {
         const btn = document.getElementById("settingsRefreshBtn");
         btn.disabled = true;
@@ -1715,6 +1719,8 @@
           renderStandings();
           renderHistory();
           showToast("Refreshed! Reloading...");
+          const mc = document.querySelector(".main-content");
+          if (mc) mc.scrollTop = 0;
           setTimeout(() => window.location.reload(), 300);
         } finally {
           btn.disabled = false;
