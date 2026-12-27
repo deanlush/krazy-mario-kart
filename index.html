@@ -155,13 +155,15 @@
       width: 100%;
       height: 100%;
       object-fit: cover;
+      object-position: 50% 50%;
+      transform: none;
       display: block;
     }
 
     .app-shell.race-tab-active .top-bar {
       padding: 0;
       border-bottom: 1px solid var(--border);
-      height: var(--banner-height, 96px);
+      height: 120px;
       overflow: hidden;
       justify-content: center;
     }
@@ -177,9 +179,6 @@
       height: 100%;
       border-radius: 0;
       font-size: 24px;
-    }
-
-    .app-shell.race-tab-active .brand-icon {
       position: relative;
       overflow: hidden;
     }
@@ -188,8 +187,8 @@
       width: 100%;
       height: 100%;
       object-fit: cover;
-      object-position: 50% var(--banner-crop-y, 50%);
-      transform: translateY(var(--banner-offset-y, 0px)) scale(var(--banner-zoom, 1));
+      object-position: 50% 50%;
+      transform: translateY(-104px) scale(1.15);
       transform-origin: center center;
     }
 
@@ -1096,29 +1095,6 @@
     <main class="main-content">
       <!-- ==================== TAB 1: RACE ==================== -->
       <section id="tab-race" class="tab-panel active">
-        <div class="card" id="tempBannerCard">
-          <div class="card-header">
-            <h2 class="card-title">Banner Position (Temporary)</h2>
-          </div>
-          <div style="margin-bottom: 8px;">
-            <label for="bannerHeightRange" class="field-label">Banner Height: <strong id="bannerHeightLabel">96px</strong></label>
-            <input type="range" id="bannerHeightRange" min="64" max="220" step="4" value="96" style="width:100%; accent-color:var(--primary);" />
-          </div>
-          <div style="margin-bottom: 8px;">
-            <label for="bannerCropYRange" class="field-label">Vertical Crop Position: <strong id="bannerCropYLabel">50%</strong></label>
-            <input type="range" id="bannerCropYRange" min="0" max="100" step="1" value="50" style="width:100%; accent-color:var(--primary);" />
-          </div>
-          <div style="margin-bottom: 8px;">
-            <label for="bannerOffsetYRange" class="field-label">Vertical Offset (px): <strong id="bannerOffsetYLabel">0px</strong></label>
-            <input type="range" id="bannerOffsetYRange" min="-150" max="150" step="2" value="0" style="width:100%; accent-color:var(--primary);" />
-          </div>
-          <div style="margin-bottom: 10px;">
-            <label for="bannerZoomRange" class="field-label">Zoom: <strong id="bannerZoomLabel">100%</strong></label>
-            <input type="range" id="bannerZoomRange" min="100" max="250" step="5" value="100" style="width:100%; accent-color:var(--primary);" />
-          </div>
-          <button type="button" class="btn btn-primary" id="applyBannerBtn" style="width: 100%;">Submit Banner Settings</button>
-        </div>
-
         <div class="card">
           <div class="card-header">
             <h2 class="card-title" id="raceFormTitle">Log Race Result</h2>
@@ -1343,7 +1319,7 @@
           <button type="button" class="btn btn-danger" id="clearAllDataBtn" style="width: 100%;">Clear All Data</button>
         </div>
 
-        <div class="app-version-footer" id="appVersionFooter">Version 4.6 • Updated 27 Dec 2026, 01:28 GMT</div>
+        <div class="app-version-footer" id="appVersionFooter">Version 4.7 • Updated 27 Dec 2026, 01:38 GMT</div>
       </section>
     </main>
 
@@ -1658,38 +1634,7 @@
         if (subToggle) {
           subToggle.checked = state.alwaysShowSubtitles !== false;
         }
-        const bh = state.bannerHeight || 96;
-        const by = state.bannerCropY ?? 50;
-        const bo = state.bannerOffsetY ?? 0;
-        const bz = state.bannerZoom || 100;
-        const shell = document.querySelector(".app-shell");
-        if (shell) {
-          shell.style.setProperty("--banner-height", bh + "px");
-          shell.style.setProperty("--banner-crop-y", by + "%");
-          shell.style.setProperty("--banner-offset-y", bo + "px");
-          shell.style.setProperty("--banner-zoom", String(bz / 100));
-        }
-        const bannerImg = document.querySelector("#brandLogoWrap img");
-        if (bannerImg) {
-          bannerImg.style.objectPosition = `50% ${by}%`;
-          bannerImg.style.transform = `translateY(${bo}px) scale(${bz / 100})`;
-        }
-        const bhRange = document.getElementById("bannerHeightRange");
-        const bhLabel = document.getElementById("bannerHeightLabel");
-        if (bhRange) bhRange.value = String(bh);
-        if (bhLabel) bhLabel.textContent = bh + "px";
-        const byRange = document.getElementById("bannerCropYRange");
-        const byLabel = document.getElementById("bannerCropYLabel");
-        if (byRange) byRange.value = String(by);
-        if (byLabel) byLabel.textContent = by + "%";
-        const boRange = document.getElementById("bannerOffsetYRange");
-        const boLabel = document.getElementById("bannerOffsetYLabel");
-        if (boRange) boRange.value = String(bo);
-        if (boLabel) boLabel.textContent = bo + "px";
-        const bzRange = document.getElementById("bannerZoomRange");
-        const bzLabel = document.getElementById("bannerZoomLabel");
-        if (bzRange) bzRange.value = String(bz);
-        if (bzLabel) bzLabel.textContent = bz + "%";
+        syncBannerForActiveTab();
       }
 
       function toggleTheme() {
@@ -1699,44 +1644,20 @@
       }
 
       document.getElementById("settingsThemeBtn").addEventListener("click", toggleTheme);
-      function previewBannerControls() {
-        const bh = Number(document.getElementById("bannerHeightRange").value) || 96;
-        const by = Number(document.getElementById("bannerCropYRange").value) ?? 50;
-        const bo = Number(document.getElementById("bannerOffsetYRange").value) || 0;
-        const bz = Number(document.getElementById("bannerZoomRange").value) || 100;
-        document.getElementById("bannerHeightLabel").textContent = bh + "px";
-        document.getElementById("bannerCropYLabel").textContent = by + "%";
-        document.getElementById("bannerOffsetYLabel").textContent = bo + "px";
-        document.getElementById("bannerZoomLabel").textContent = bz + "%";
+      function syncBannerForActiveTab() {
         const shell = document.querySelector(".app-shell");
-        if (shell) {
-          shell.style.setProperty("--banner-height", bh + "px");
-          shell.style.setProperty("--banner-crop-y", by + "%");
-          shell.style.setProperty("--banner-offset-y", bo + "px");
-          shell.style.setProperty("--banner-zoom", String(bz / 100));
-        }
         const bannerImg = document.querySelector("#brandLogoWrap img");
+        const isRace = Boolean(shell && shell.classList.contains("race-tab-active"));
         if (bannerImg) {
-          bannerImg.style.objectPosition = `50% ${by}%`;
-          bannerImg.style.transform = `translateY(${bo}px) scale(${bz / 100})`;
+          if (isRace) {
+            bannerImg.style.objectPosition = "50% 50%";
+            bannerImg.style.transform = "translateY(-104px) scale(1.15)";
+          } else {
+            bannerImg.style.objectPosition = "50% 50%";
+            bannerImg.style.transform = "none";
+          }
         }
       }
-      ["bannerHeightRange", "bannerCropYRange", "bannerOffsetYRange", "bannerZoomRange"].forEach((id) => {
-        document.getElementById(id).addEventListener("input", previewBannerControls);
-      });
-      document.getElementById("applyBannerBtn").addEventListener("click", () => {
-        const bh = Number(document.getElementById("bannerHeightRange").value) || 96;
-        const by = Number(document.getElementById("bannerCropYRange").value) ?? 50;
-        const bo = Number(document.getElementById("bannerOffsetYRange").value) || 0;
-        const bz = Number(document.getElementById("bannerZoomRange").value) || 100;
-        state.bannerHeight = Math.min(220, Math.max(64, bh));
-        state.bannerCropY = Math.min(100, Math.max(0, by));
-        state.bannerOffsetY = Math.min(150, Math.max(-150, bo));
-        state.bannerZoom = Math.min(250, Math.max(100, bz));
-        applyTheme();
-        saveState();
-        showToast(`Banner: ${state.bannerHeight}px, crop ${state.bannerCropY}%, offset ${state.bannerOffsetY}px, zoom ${state.bannerZoom}%`);
-      });
       document.getElementById("settingsRefreshBtn").addEventListener("click", async () => {
         const btn = document.getElementById("settingsRefreshBtn");
         btn.disabled = true;
@@ -1793,6 +1714,7 @@
           shell.classList.toggle("race-tab-active", tabName === "race");
           shell.classList.toggle("standings-tab-active", tabName === "standings");
         }
+        syncBannerForActiveTab();
         navButtons.forEach((b) => b.classList.toggle("active", b.getAttribute("data-tab") === tabName));
         tabPanels.forEach((p) => p.classList.toggle("active", p.id === "tab-" + tabName));
         if (tabName === "standings") renderStandings();
