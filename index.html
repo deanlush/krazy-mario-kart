@@ -1022,7 +1022,7 @@
       background: var(--surface);
       border-top: 1px solid var(--border);
       display: grid;
-      grid-template-columns: repeat(5, 1fr);
+      grid-template-columns: repeat(4, 1fr);
       gap: 3px;
       z-index: 30;
       box-shadow: 0 -2px 12px rgba(0, 0, 0, 0.08);
@@ -1194,7 +1194,7 @@
 
           <div id="standingsList"></div>
           <p class="muted" style="margin: 8px 0 0; font-size: 12px;">
-            Tiebreaker: Standard F1 countback (most 1sts, then 2nds, down to 12ths).
+            Tiebreaker countback: most 1sts, then 2nds, down to 12ths
           </p>
         </div>
       </section>
@@ -1218,7 +1218,7 @@
             <span class="badge" id="rollCountBadge">0 rolls</span>
           </div>
           <p class="muted" style="margin: 0 0 10px;">
-            Roll 3× d6. Match <strong>2 or more</strong> Switch colours (<strong>Blue, Red, Yellow, Purple</strong>) to swap. Black &amp; White are non-swap dice.
+            Roll 3× d6. Match <strong>2 or more</strong> Switch colours (<strong>Blue, Red, Yellow, Purple</strong>) to swap. Green &amp; White are non-swap dice.
           </p>
 
           <div class="dice-stage">
@@ -1245,12 +1245,33 @@
 
       <!-- ==================== TAB 5: SETTINGS ==================== -->
       <section id="tab-settings" class="tab-panel">
-        <details class="advanced-bubble" id="settingsHistoryBubble">
-          <summary class="advanced-bubble-summary">Race History</summary>
-          <div class="advanced-bubble-body" style="padding-top: 4px;">
-            <button type="button" class="btn btn-soft" id="openHistoryTabBtn" style="width: 100%;">📜 Open Race History</button>
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Refresh Data</h2>
           </div>
-        </details>
+          <button type="button" class="btn btn-soft" id="settingsRefreshBtn" style="width: 100%;">🔄 Refresh from GitHub &amp; Reload</button>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Race History</h2>
+          </div>
+          <button type="button" class="btn btn-soft" id="openHistoryTabBtn" style="width: 100%;">📜 Open Race History</button>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Player Colours</h2>
+          </div>
+          <p class="muted" style="margin: 0 0 8px;">
+            Tap a preset or use the rainbow button for any custom colour.
+          </p>
+          <div id="playerColorsEditor"></div>
+          <div class="row" style="margin-top: 10px;">
+            <button type="button" class="btn btn-primary" id="saveColorsBtn" style="flex: 1;">Save Colours</button>
+            <button type="button" class="btn btn-soft" id="resetColorsBtn" style="flex: 1;">Reset Defaults</button>
+          </div>
+        </div>
 
         <div class="card">
           <div class="card-header">
@@ -1271,27 +1292,6 @@
             <h2 class="card-title">Appearance</h2>
           </div>
           <button type="button" class="btn btn-secondary" id="settingsThemeBtn" style="width: 100%;">Switch Dark / Light Theme</button>
-        </div>
-
-        <div class="card">
-          <div class="card-header">
-            <h2 class="card-title">Refresh Data</h2>
-          </div>
-          <button type="button" class="btn btn-soft" id="settingsRefreshBtn" style="width: 100%;">🔄 Refresh from GitHub &amp; Reload</button>
-        </div>
-
-        <div class="card">
-          <div class="card-header">
-            <h2 class="card-title">Player Colours</h2>
-          </div>
-          <p class="muted" style="margin: 0 0 8px;">
-            Tap a preset or use the rainbow button for any custom colour.
-          </p>
-          <div id="playerColorsEditor"></div>
-          <div class="row" style="margin-top: 10px;">
-            <button type="button" class="btn btn-primary" id="saveColorsBtn" style="flex: 1;">Save Colours</button>
-            <button type="button" class="btn btn-soft" id="resetColorsBtn" style="flex: 1;">Reset Defaults</button>
-          </div>
         </div>
 
         <details class="advanced-bubble" id="advancedSettingsBubble">
@@ -1371,7 +1371,7 @@
           </div>
         </details>
 
-        <div class="app-version-footer" id="appVersionFooter">Version 4.9 • Updated 27 Dec 2026, 12:42 GMT</div>
+        <div class="app-version-footer" id="appVersionFooter">Version 4.10 • Updated 27 Dec 2026, 12:51 GMT</div>
       </section>
     </main>
 
