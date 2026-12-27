@@ -33,8 +33,10 @@
       --radius-sm: 12px;
       --nav-height: 70px;
       --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      --banner-translate-y: -104px;
-      --banner-scale: 1.15;
+      --banner-height: 120px;
+      --banner-crop-y: 55%;
+      --banner-offset-y: 0px;
+      --banner-zoom: 1;
     }
 
     [data-theme="dark"] {
@@ -172,7 +174,9 @@
       width: 100%;
       height: 100%;
       object-fit: cover;
-      object-position: center 55%;
+      object-position: center var(--banner-crop-y);
+      transform: translateY(var(--banner-offset-y)) scale(var(--banner-zoom));
+      transform-origin: center center;
       display: block;
     }
 
@@ -188,7 +192,7 @@
     .app-shell.dice-tab-active .top-bar {
       padding: 0;
       border-bottom: 2px solid var(--border);
-      height: 120px;
+      height: var(--banner-height);
       overflow: hidden;
       justify-content: center;
     }
@@ -1195,6 +1199,45 @@
             <button type="button" class="btn btn-secondary" id="resetRaceFormBtn">Clear</button>
           </div>
         </div>
+
+        <details class="advanced-bubble" id="bannerPositionBubble">
+          <summary class="advanced-bubble-summary">📐 Banner Positioning</summary>
+          <div class="advanced-bubble-body">
+            <div style="margin-bottom: 10px;">
+              <label for="bannerHeightSlider" class="field-label" style="display:flex; justify-content:space-between;">
+                <span>Header Height</span>
+                <span id="bannerHeightVal">120px</span>
+              </label>
+              <input type="range" id="bannerHeightSlider" min="70" max="220" step="1" value="120" style="width:100%;" />
+            </div>
+
+            <div style="margin-bottom: 10px;">
+              <label for="bannerCropYSlider" class="field-label" style="display:flex; justify-content:space-between;">
+                <span>Vertical Crop Focus (Y)</span>
+                <span id="bannerCropYVal">55%</span>
+              </label>
+              <input type="range" id="bannerCropYSlider" min="0" max="100" step="1" value="55" style="width:100%;" />
+            </div>
+
+            <div style="margin-bottom: 10px;">
+              <label for="bannerOffsetYSlider" class="field-label" style="display:flex; justify-content:space-between;">
+                <span>Shift / Offset Y</span>
+                <span id="bannerOffsetYVal">0px</span>
+              </label>
+              <input type="range" id="bannerOffsetYSlider" min="-120" max="120" step="1" value="0" style="width:100%;" />
+            </div>
+
+            <div style="margin-bottom: 12px;">
+              <label for="bannerZoomSlider" class="field-label" style="display:flex; justify-content:space-between;">
+                <span>Zoom</span>
+                <span id="bannerZoomVal">100%</span>
+              </label>
+              <input type="range" id="bannerZoomSlider" min="100" max="250" step="1" value="100" style="width:100%;" />
+            </div>
+
+            <button type="button" class="btn btn-soft btn-sm" id="resetBannerBtn" style="width: 100%;">Reset to Default</button>
+          </div>
+        </details>
       </section>
 
       <!-- ==================== TAB 2: STANDINGS ==================== -->
@@ -1413,7 +1456,7 @@
           </div>
         </details>
 
-        <div class="app-version-footer" id="appVersionFooter">Version 5.2 • Updated 27 Dec 2026, 16:14 GMT</div>
+        <div class="app-version-footer" id="appVersionFooter">Version 5.4 • Updated 27 Dec 2026, 18:13 GMT</div>
       </section>
     </main>
 
@@ -1592,8 +1635,8 @@
         return {
           theme: window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light",
           alwaysShowSubtitles: true,
-          bannerHeight: 96,
-          bannerCropY: 50,
+          bannerHeight: 120,
+          bannerCropY: 55,
           bannerOffsetY: 0,
           bannerZoom: 100,
           pointsScale: { ...DEFAULT_POINTS },
@@ -1744,12 +1787,72 @@
       }
 
       document.getElementById("settingsThemeBtn").addEventListener("click", toggleTheme);
-      function syncBannerForActiveTab() {
-        const bannerImg = document.querySelector("#brandLogoWrap img");
-        if (bannerImg) {
-          bannerImg.style.objectPosition = "";
-          bannerImg.style.transform = "";
+      function applyBannerVars() {
+        const root = document.documentElement;
+        const h = Number.isFinite(Number(state.bannerHeight)) ? Number(state.bannerHeight) : 120;
+        const cy = Number.isFinite(Number(state.bannerCropY)) ? Number(state.bannerCropY) : 55;
+        const oy = Number.isFinite(Number(state.bannerOffsetY)) ? Number(state.bannerOffsetY) : 0;
+        const z = Number.isFinite(Number(state.bannerZoom)) ? Number(state.bannerZoom) : 100;
+
+        root.style.setProperty("--banner-height", `${h}px`);
+        root.style.setProperty("--banner-crop-y", `${cy}%`);
+        root.style.setProperty("--banner-offset-y", `${oy}px`);
+        root.style.setProperty("--banner-zoom", String(z / 100));
+
+        const hSlider = document.getElementById("bannerHeightSlider");
+        const cySlider = document.getElementById("bannerCropYSlider");
+        const oySlider = document.getElementById("bannerOffsetYSlider");
+        const zSlider = document.getElementById("bannerZoomSlider");
+
+        if (hSlider) hSlider.value = String(h);
+        if (cySlider) cySlider.value = String(cy);
+        if (oySlider) oySlider.value = String(oy);
+        if (zSlider) zSlider.value = String(z);
+
+        const hVal = document.getElementById("bannerHeightVal");
+        const cyVal = document.getElementById("bannerCropYVal");
+        const oyVal = document.getElementById("bannerOffsetYVal");
+        const zVal = document.getElementById("bannerZoomVal");
+
+        if (hVal) hVal.textContent = `${h}px`;
+        if (cyVal) cyVal.textContent = `${cy}%`;
+        if (oyVal) oyVal.textContent = `${oy}px`;
+        if (zVal) zVal.textContent = `${z}%`;
+      }
+
+      function initBannerControls() {
+        const bind = (id, key, min, max, parseFn) => {
+          const el = document.getElementById(id);
+          if (!el) return;
+          el.addEventListener("input", () => {
+            const v = Math.min(max, Math.max(min, parseFn(el.value)));
+            state[key] = v;
+            applyBannerVars();
+          });
+          el.addEventListener("change", () => saveState());
+        };
+
+        bind("bannerHeightSlider", "bannerHeight", 70, 220, (v) => Math.round(Number(v)));
+        bind("bannerCropYSlider", "bannerCropY", 0, 100, (v) => Math.round(Number(v)));
+        bind("bannerOffsetYSlider", "bannerOffsetY", -120, 120, (v) => Math.round(Number(v)));
+        bind("bannerZoomSlider", "bannerZoom", 100, 250, (v) => Math.round(Number(v)));
+
+        const resetBtn = document.getElementById("resetBannerBtn");
+        if (resetBtn) {
+          resetBtn.addEventListener("click", () => {
+            state.bannerHeight = 120;
+            state.bannerCropY = 55;
+            state.bannerOffsetY = 0;
+            state.bannerZoom = 100;
+            applyBannerVars();
+            saveState();
+            showToast("Banner reset to default");
+          });
         }
+      }
+
+      function syncBannerForActiveTab() {
+        applyBannerVars();
       }
       document.getElementById("openHistoryTabBtn").addEventListener("click", () => switchTab("history"));
       document.getElementById("settingsRefreshBtn").addEventListener("click", async () => {
@@ -3063,6 +3166,7 @@
          INITIAL BOOT
          ===================================================================== */
       applyTheme();
+      initBannerControls();
       raceDateInput.value = todayISO();
       buildRaceFormRows(null);
       updateRaceDateTally();
