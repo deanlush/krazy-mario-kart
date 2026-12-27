@@ -959,6 +959,46 @@
       background: var(--danger-soft);
     }
 
+    .advanced-bubble {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+      box-shadow: var(--shadow);
+      margin-bottom: 12px;
+      overflow: hidden;
+    }
+
+    .advanced-bubble-summary {
+      list-style: none;
+      padding: 14px 16px;
+      font-size: 15px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .advanced-bubble-summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .advanced-bubble-summary::after {
+      content: "▾";
+      font-size: 14px;
+      color: var(--text-muted);
+      transition: transform 0.18s ease;
+    }
+
+    .advanced-bubble[open] .advanced-bubble-summary::after {
+      transform: rotate(180deg);
+    }
+
+    .advanced-bubble-body {
+      padding: 0 12px 12px;
+    }
+
     .field-label {
       display: block;
       font-size: 12px;
@@ -1182,9 +1222,9 @@
           </p>
 
           <div class="dice-stage">
-            <div class="die-face die-blue" id="die0">Blue<span class="die-sub">Switch</span></div>
-            <div class="die-face die-red" id="die1">Red<span class="die-sub">Switch</span></div>
-            <div class="die-face die-white" id="die2">White<span class="die-sub">No swap</span></div>
+            <div class="die-face die-blue" id="die0">Blue</div>
+            <div class="die-face die-red" id="die1">Red</div>
+            <div class="die-face die-white" id="die2">White</div>
           </div>
 
           <div class="swap-banner noswap" id="swapBanner">Tap "Roll 3 Dice" to begin</div>
@@ -1226,6 +1266,9 @@
           </div>
         </div>
 
+        <details class="advanced-bubble" id="advancedSettingsBubble">
+          <summary class="advanced-bubble-summary">Advanced Settings</summary>
+          <div class="advanced-bubble-body">
         <div class="card">
           <div class="card-header">
             <h2 class="card-title">GitHub Cloud Sync</h2>
@@ -1318,8 +1361,10 @@
           <h2 class="card-title" style="margin-bottom: 8px;">Danger Zone</h2>
           <button type="button" class="btn btn-danger" id="clearAllDataBtn" style="width: 100%;">Clear All Data</button>
         </div>
+          </div>
+        </details>
 
-        <div class="app-version-footer" id="appVersionFooter">Version 4.7 • Updated 27 Dec 2026, 01:38 GMT</div>
+        <div class="app-version-footer" id="appVersionFooter">Version 4.8 • Updated 27 Dec 2026, 12:27 GMT</div>
       </section>
     </main>
 
@@ -1397,7 +1442,7 @@
       ];
 
       const DEFAULT_POINTS = {
-        1: 25, 2: 18, 3: 15, 4: 12, 5: 10, 6: 8,
+        1: 15, 2: 12, 3: 10, 4: 9, 5: 8, 6: 7,
         7: 6, 8: 5, 9: 4, 10: 3, 11: 2, 12: 1,
         nil: 0
       };
@@ -2321,7 +2366,7 @@
 
       function applyDieFace(el, side, matched) {
         el.className = `die-face die-${side.id}${matched ? " matched" : ""}`;
-        el.innerHTML = `${side.label}<span class="die-sub">${side.isSwitch ? "Switch" : "No swap"}</span>`;
+        el.textContent = side.label;
       }
 
       document.getElementById("rollDiceBtn").addEventListener("click", () => {
@@ -2339,16 +2384,25 @@
 
         diceEls.forEach((el) => el.classList.add("rolling"));
 
-        const shuffleTimer = setInterval(() => {
+        // Emulate a real roll: ~1.4s total with gradual slowdown
+        const steps = [
+          75, 75, 75, 75, 85, 85, 95, 105,
+          120, 140, 165, 195, 230, 270
+        ];
+        let stepIdx = 0;
+
+        const runStep = () => {
           diceEls.forEach((el) => {
             const rand = DICE_SIDES[Math.floor(Math.random() * DICE_SIDES.length)];
             el.className = `die-face die-${rand.id} rolling`;
-            el.innerHTML = `${rand.label}<span class="die-sub">${rand.isSwitch ? "Switch" : "No swap"}</span>`;
+            el.textContent = rand.label;
           });
-        }, 70);
+          stepIdx += 1;
+          if (stepIdx < steps.length) {
+            setTimeout(runStep, steps[stepIdx]);
+            return;
+          }
 
-        setTimeout(() => {
-          clearInterval(shuffleTimer);
           const rolled = [
             DICE_SIDES[Math.floor(Math.random() * DICE_SIDES.length)],
             DICE_SIDES[Math.floor(Math.random() * DICE_SIDES.length)],
@@ -2381,7 +2435,9 @@
           if (sessionRolls.length > 20) sessionRolls.pop();
           renderRollHistory();
           isRolling = false;
-        }, 420);
+        };
+
+        setTimeout(runStep, steps[0]);
       });
 
       function renderRollHistory() {
