@@ -219,7 +219,7 @@
       overflow-x: hidden;
       -webkit-overflow-scrolling: touch;
       overscroll-behavior-y: contain;
-      padding: 12px 12px calc(var(--nav-height) + 64px + env(safe-area-inset-bottom));
+      padding: 12px 12px calc(var(--nav-height) + 74px + env(safe-area-inset-bottom));
     }
 
     .tab-panel > .card:last-child,
@@ -1019,36 +1019,59 @@
       transform: translateX(-50%);
       width: 100%;
       max-width: 600px;
-      height: calc(var(--nav-height) + env(safe-area-inset-bottom));
-      padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
-      background: var(--surface);
-      border-top: 1px solid var(--border);
+      height: calc(var(--nav-height) + 6px + env(safe-area-inset-bottom));
+      padding: 7px 8px calc(7px + env(safe-area-inset-bottom));
+      background: var(--surface-elevated);
+      border-top: 2px solid var(--border);
       display: grid;
       grid-template-columns: repeat(4, 1fr);
-      gap: 3px;
+      gap: 6px;
       z-index: 30;
-      box-shadow: 0 -2px 12px rgba(0, 0, 0, 0.08);
+      box-shadow: 0 -6px 24px rgba(15, 23, 42, 0.16);
+    }
+
+    [data-theme="dark"] .bottom-nav {
+      box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.55);
+    }
+
+    .bottom-nav::before {
+      content: "";
+      position: absolute;
+      top: -18px;
+      left: 0;
+      right: 0;
+      height: 18px;
+      background: linear-gradient(to top, var(--bg), rgba(0, 0, 0, 0));
+      pointer-events: none;
     }
 
     .nav-btn {
-      border: none;
+      border: 1px solid transparent;
       background: transparent;
       color: var(--text-muted);
-      border-radius: 12px;
+      border-radius: 14px;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 2px;
+      gap: 3px;
       cursor: pointer;
       font-family: var(--font);
       font-size: 11px;
-      font-weight: 700;
-      padding: 4px 2px;
+      font-weight: 800;
+      letter-spacing: 0.01em;
+      padding: 5px 4px;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
     }
 
-    .nav-btn .nav-icon { font-size: 19px; line-height: 1; }
-    .nav-btn.active { color: var(--primary); background: var(--primary-soft); }
+    .nav-btn:active { transform: scale(0.96); }
+    .nav-btn .nav-icon { font-size: 25px; line-height: 1.05; }
+    .nav-btn.active {
+      color: var(--primary);
+      background: var(--surface);
+      border-color: var(--border);
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+    }
 
     /* Toast & Custom Confirm Modal */
     .toast {
@@ -1205,10 +1228,7 @@
       <section id="tab-history" class="tab-panel">
         <div class="card" style="padding: 12px 15px;">
           <div class="row" style="justify-content: space-between;">
-            <div class="row" style="gap: 8px;">
-              <button type="button" class="btn btn-secondary btn-sm" id="historyBackBtn">← Settings</button>
-              <h2 class="card-title">Race History</h2>
-            </div>
+            <h2 class="card-title">Race History</h2>
             <span class="muted" id="historySummary">0 races</span>
           </div>
         </div>
@@ -1379,7 +1399,7 @@
           </div>
         </details>
 
-        <div class="app-version-footer" id="appVersionFooter">Version 5.0 • Updated 27 Dec 2026, 14:01 GMT</div>
+        <div class="app-version-footer" id="appVersionFooter">Version 5.1 • Updated 27 Dec 2026, 14:21 GMT</div>
       </section>
     </main>
 
@@ -1718,7 +1738,6 @@
         }
       }
       document.getElementById("openHistoryTabBtn").addEventListener("click", () => switchTab("history"));
-      document.getElementById("historyBackBtn").addEventListener("click", () => switchTab("settings"));
       document.getElementById("settingsRefreshBtn").addEventListener("click", async () => {
         const btn = document.getElementById("settingsRefreshBtn");
         btn.disabled = true;
