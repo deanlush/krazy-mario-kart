@@ -33,8 +33,8 @@
       --radius-sm: 12px;
       --nav-height: 70px;
       --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      --banner-height: 120px;
-      --banner-crop-y: 55%;
+      --banner-height: 124px;
+      --banner-crop-y: 21%;
       --banner-offset-y: 0px;
       --banner-zoom: 1;
     }
@@ -1173,7 +1173,6 @@
         <div class="card">
           <div class="card-header">
             <h2 class="card-title" id="raceFormTitle">Log Race Result</h2>
-            <span class="badge">Krazy F1</span>
           </div>
 
           <div class="edit-banner" id="editBanner">
@@ -1200,44 +1199,6 @@
           </div>
         </div>
 
-        <details class="advanced-bubble" id="bannerPositionBubble">
-          <summary class="advanced-bubble-summary">📐 Banner Positioning</summary>
-          <div class="advanced-bubble-body">
-            <div style="margin-bottom: 10px;">
-              <label for="bannerHeightSlider" class="field-label" style="display:flex; justify-content:space-between;">
-                <span>Header Height</span>
-                <span id="bannerHeightVal">120px</span>
-              </label>
-              <input type="range" id="bannerHeightSlider" min="70" max="220" step="1" value="120" style="width:100%;" />
-            </div>
-
-            <div style="margin-bottom: 10px;">
-              <label for="bannerCropYSlider" class="field-label" style="display:flex; justify-content:space-between;">
-                <span>Vertical Crop Focus (Y)</span>
-                <span id="bannerCropYVal">55%</span>
-              </label>
-              <input type="range" id="bannerCropYSlider" min="0" max="100" step="1" value="55" style="width:100%;" />
-            </div>
-
-            <div style="margin-bottom: 10px;">
-              <label for="bannerOffsetYSlider" class="field-label" style="display:flex; justify-content:space-between;">
-                <span>Shift / Offset Y</span>
-                <span id="bannerOffsetYVal">0px</span>
-              </label>
-              <input type="range" id="bannerOffsetYSlider" min="-120" max="120" step="1" value="0" style="width:100%;" />
-            </div>
-
-            <div style="margin-bottom: 12px;">
-              <label for="bannerZoomSlider" class="field-label" style="display:flex; justify-content:space-between;">
-                <span>Zoom</span>
-                <span id="bannerZoomVal">100%</span>
-              </label>
-              <input type="range" id="bannerZoomSlider" min="100" max="250" step="1" value="100" style="width:100%;" />
-            </div>
-
-            <button type="button" class="btn btn-soft btn-sm" id="resetBannerBtn" style="width: 100%;">Reset to Default</button>
-          </div>
-        </details>
       </section>
 
       <!-- ==================== TAB 2: STANDINGS ==================== -->
@@ -1297,7 +1258,6 @@
         <div class="card">
           <div class="card-header">
             <h2 class="card-title">Controller-Swap Dice</h2>
-            <span class="badge" id="rollCountBadge">0 rolls</span>
           </div>
           <p class="muted" style="margin: 0 0 10px;">
             Roll 3× d6. Match <strong>2 or more</strong> Switch colours (<strong>Blue, Red, Yellow, Purple</strong>) to swap. Green &amp; White are non-swap dice.
@@ -1334,14 +1294,14 @@
           <div class="card-header">
             <h2 class="card-title">Refresh Data</h2>
           </div>
-          <button type="button" class="btn btn-soft" id="settingsRefreshBtn" style="width: 100%;">🔄 Refresh from GitHub &amp; Reload</button>
+          <button type="button" class="btn btn-primary" id="settingsRefreshBtn" style="width: 100%;">🔄 Refresh from GitHub &amp; Reload</button>
         </div>
 
         <div class="card">
           <div class="card-header">
             <h2 class="card-title">Race History</h2>
           </div>
-          <button type="button" class="btn btn-soft" id="openHistoryTabBtn" style="width: 100%;">📜 Open Race History</button>
+          <button type="button" class="btn btn-primary" id="openHistoryTabBtn" style="width: 100%;">📜 Open Race History</button>
         </div>
 
         <div class="card">
@@ -1456,7 +1416,7 @@
           </div>
         </details>
 
-        <div class="app-version-footer" id="appVersionFooter">Version 5.4 • Updated 27 Dec 2026, 18:13 GMT</div>
+        <div class="app-version-footer" id="appVersionFooter">Version 5.5 • Updated 27 Dec 2026, 18:46 GMT</div>
       </section>
     </main>
 
@@ -1635,8 +1595,8 @@
         return {
           theme: window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light",
           alwaysShowSubtitles: true,
-          bannerHeight: 120,
-          bannerCropY: 55,
+          bannerHeight: 124,
+          bannerCropY: 21,
           bannerOffsetY: 0,
           bannerZoom: 100,
           pointsScale: { ...DEFAULT_POINTS },
@@ -1789,10 +1749,10 @@
       document.getElementById("settingsThemeBtn").addEventListener("click", toggleTheme);
       function applyBannerVars() {
         const root = document.documentElement;
-        const h = Number.isFinite(Number(state.bannerHeight)) ? Number(state.bannerHeight) : 120;
-        const cy = Number.isFinite(Number(state.bannerCropY)) ? Number(state.bannerCropY) : 55;
-        const oy = Number.isFinite(Number(state.bannerOffsetY)) ? Number(state.bannerOffsetY) : 0;
-        const z = Number.isFinite(Number(state.bannerZoom)) ? Number(state.bannerZoom) : 100;
+        const h = 124;
+        const cy = 21;
+        const oy = 0;
+        const z = 100;
 
         root.style.setProperty("--banner-height", `${h}px`);
         root.style.setProperty("--banner-crop-y", `${cy}%`);
@@ -2600,8 +2560,10 @@
       });
 
       function renderRollHistory() {
-        document.getElementById("rollCountBadge").textContent =
-          `${sessionRolls.length} roll${sessionRolls.length === 1 ? "" : "s"}`;
+        const rollCountBadgeEl = document.getElementById("rollCountBadge");
+        if (rollCountBadgeEl) {
+          rollCountBadgeEl.textContent = `${sessionRolls.length} roll${sessionRolls.length === 1 ? "" : "s"}`;
+        }
         const swapCount = sessionRolls.filter((r) => r.swapLabel.startsWith("SWAP:")).length;
         const rateEl = document.getElementById("swapRateBadge");
         if (rateEl) rateEl.textContent = `Swaps: ${swapCount} / ${sessionRolls.length}`;
