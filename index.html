@@ -510,15 +510,15 @@
 
     .standing-top {
       display: grid;
-      grid-template-columns: 36px 1fr auto;
+      grid-template-columns: 44px 1fr auto;
       align-items: center;
       gap: 10px;
       margin-bottom: 8px;
     }
 
     .rank-badge {
-      width: 34px;
-      height: 34px;
+      width: 44px;
+      height: 38px;
       border-radius: 10px;
       display: grid;
       place-items: center;
@@ -527,6 +527,20 @@
       background: var(--surface);
       border: 1px solid var(--border);
       color: var(--text);
+      overflow: hidden;
+    }
+
+    .rank-badge.has-img {
+      background: transparent;
+      border-color: transparent;
+      border-radius: 0;
+    }
+
+    .rank-badge img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
     }
 
     .rank-badge.r1 { background: #facc15; color: #0f172a; border-color: #eab308; }
@@ -1416,7 +1430,7 @@
           </div>
         </details>
 
-        <div class="app-version-footer" id="appVersionFooter">Version 5.5 • Updated 27 Dec 2026, 18:46 GMT</div>
+        <div class="app-version-footer" id="appVersionFooter">Version 5.6 • Updated 27 Dec 2026, 23:29 GMT</div>
       </section>
     </main>
 
@@ -2268,6 +2282,10 @@
           const wins = row.counts[1];
           const tieNote = getTiebreakNote(rows, idx);
           const badgeClass = rank === 1 ? "r1" : rank === 2 ? "r2" : rank === 3 ? "r3" : "";
+          const useRankImg = rank >= 1 && rank <= 5;
+          const rankInner = useRankImg
+            ? `<img src="rank-${rank}.png" alt="${ordinal(rank)}" onerror="this.parentElement.classList.remove('has-img'); this.replaceWith(document.createTextNode('${rank}'));" />`
+            : `${rank}`;
           const breakdownPills = [];
           for (let pos = 1; pos <= 12; pos++) {
             if (row.counts[pos] > 0) {
@@ -2282,7 +2300,7 @@
           return `
             <div class="standing-row${alwaysOpen ? " expanded" : ""}" role="button" tabindex="0" aria-expanded="${alwaysOpen ? "true" : "false"}">
               <div class="standing-top">
-                <div class="rank-badge ${badgeClass}">${rank}</div>
+                <div class="rank-badge ${badgeClass}${useRankImg ? " has-img" : ""}">${rankInner}</div>
                 <div>
                   <div class="standing-name">
                     <span class="player-dot" style="background:${row.color};"></span>
