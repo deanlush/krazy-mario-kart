@@ -501,11 +501,11 @@
     }
 
     .standing-row {
-      padding: 12px;
+      padding: 9px 12px;
       border-radius: var(--radius-sm);
       border: 1px solid var(--border);
       background: var(--surface-elevated);
-      margin-bottom: 10px;
+      margin-bottom: 8px;
     }
 
     .standing-row.rank-1 {
@@ -525,8 +525,16 @@
       display: grid;
       grid-template-columns: 58px 1fr auto;
       align-items: center;
-      gap: 10px;
-      margin-bottom: 8px;
+      gap: 6px 10px;
+    }
+
+    .standing-top .rank-badge {
+      grid-row: 1 / span 2;
+      align-self: center;
+    }
+
+    .standing-top .pts-bar-track {
+      grid-column: 2 / span 2;
     }
 
     .rank-badge {
@@ -1266,7 +1274,7 @@
           </div>
 
           <div id="standingsList"></div>
-          <p class="muted" style="margin: 8px 0 0; font-size: 12px;">
+          <p class="muted" id="tiebreakFooter" style="display: none; margin: 8px 0 0; font-size: 12px;">
             Tiebreaker countback: most 1sts, then 2nds, down to 12ths
           </p>
         </div>
@@ -1446,7 +1454,7 @@
           </div>
         </details>
 
-        <div class="app-version-footer" id="appVersionFooter">Version 5.7 • Updated 27 Dec 2026, 23:39 GMT</div>
+        <div class="app-version-footer" id="appVersionFooter">Version 5.8 • Updated 27 Dec 2026, 23:46 GMT</div>
       </section>
     </main>
 
@@ -2267,6 +2275,8 @@
               ? "No race dates yet. Log a race to view Day Score."
               : "No races logged yet. Head to the Race tab!";
           listEl.innerHTML = `<div class="empty-state">${emptyMsg}</div>`;
+          const tbEmpty = document.getElementById("tiebreakFooter");
+          if (tbEmpty) tbEmpty.style.display = "none";
           return;
         }
 
@@ -2292,11 +2302,13 @@
           return compare(prev);
         }
 
+        let hasTie = false;
         listEl.innerHTML = rows.map((row, idx) => {
           const rank = idx + 1;
           const pct = Math.round((row.points / maxPts) * 100);
           const wins = row.counts[1];
           const tieNote = getTiebreakNote(rows, idx);
+          if (tieNote) hasTie = true;
           const badgeClass = rank === 1 ? "r1" : rank === 2 ? "r2" : rank === 3 ? "r3" : "";
           const useRankImg = rank >= 1 && rank <= 5;
           const rankInner = useRankImg
@@ -2325,14 +2337,17 @@
                   ${tieNote ? `<div class="standing-sub">${tieNote}</div>` : ""}
                 </div>
                 <div class="standing-pts">${row.points} <span class="muted" style="font-size:12px;">pts</span></div>
-              </div>
-              <div class="pts-bar-track">
-                <div class="pts-bar-fill" style="width:${pct}%; background:${row.color};"></div>
+                <div class="pts-bar-track">
+                  <div class="pts-bar-fill" style="width:${pct}%; background:${row.color};"></div>
+                </div>
               </div>
               <div class="standing-breakdown">${breakdownHtml}</div>
             </div>
           `;
         }).join("");
+
+        const tbFooter = document.getElementById("tiebreakFooter");
+        if (tbFooter) tbFooter.style.display = hasTie ? "block" : "none";
 
         listEl.querySelectorAll(".standing-row").forEach((el) => {
           const toggle = () => {
