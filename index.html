@@ -162,39 +162,46 @@
       display: block;
     }
 
-    .app-shell.race-tab-active .top-bar {
+    .brand-banner {
+      display: none;
+      width: 100%;
+      height: 100%;
+    }
+
+    .brand-banner img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 55%;
+      display: block;
+    }
+
+    .brand-compact {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+    }
+
+    .app-shell.race-tab-active .top-bar,
+    .app-shell.standings-tab-active .top-bar,
+    .app-shell.dice-tab-active .top-bar {
       padding: 0;
-      border-bottom: 1px solid var(--border);
+      border-bottom: 2px solid var(--border);
       height: 120px;
       overflow: hidden;
       justify-content: center;
     }
 
-    .app-shell.race-tab-active .brand {
-      width: 100%;
-      height: 100%;
-      gap: 0;
+    .app-shell.race-tab-active .brand-banner,
+    .app-shell.standings-tab-active .brand-banner,
+    .app-shell.dice-tab-active .brand-banner {
+      display: block;
     }
 
-    .app-shell.race-tab-active .brand-icon {
-      width: 100%;
-      height: 100%;
-      border-radius: 0;
-      font-size: 24px;
-      position: relative;
-      overflow: hidden;
-    }
-
-    .app-shell.race-tab-active .brand-icon img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      object-position: 50% 50%;
-      transform: translateY(var(--banner-translate-y)) scale(var(--banner-scale));
-      transform-origin: center center;
-    }
-
-    .app-shell.race-tab-active .brand-text {
+    .app-shell.race-tab-active .brand-compact,
+    .app-shell.standings-tab-active .brand-compact,
+    .app-shell.dice-tab-active .brand-compact {
       display: none;
     }
 
@@ -1140,20 +1147,19 @@
 
     <!-- Top Header -->
     <header class="top-bar">
-      <div class="brand">
-        <div class="brand-icon" id="brandLogoWrap">
-          <img src="icon.png" alt="Krazy Mario Kart" onerror="this.remove(); document.getElementById('brandLogoWrap').textContent='KM';" />
-        </div>
-        <div class="brand-text">
-          <h1>Krazy Mario Kart</h1>
-          <p id="headerMeta">5 players • 0 races • Offline</p>
-        </div>
+      <div class="brand-banner" id="brandBannerWrap">
+        <img src="banner.png" alt="Krazy Mario Kart" onerror="this.style.display='none';" />
       </div>
-      <div class="top-bar-right" id="topBarRight">
-        <label class="header-sub-toggle" for="alwaysShowSubtitlesToggle" title="Show finishing position subtitles">
-          <input type="checkbox" id="alwaysShowSubtitlesToggle" checked />
-          <span>Full stats</span>
-        </label>
+      <div class="brand-compact">
+        <div class="brand">
+          <div class="brand-icon" id="brandLogoWrap">
+            <img src="icon.png" alt="Krazy Mario Kart" onerror="this.remove(); document.getElementById('brandLogoWrap').textContent='KM';" />
+          </div>
+          <div class="brand-text">
+            <h1>Krazy Mario Kart</h1>
+            <p id="headerMeta">5 players • 0 races • Offline</p>
+          </div>
+        </div>
       </div>
     </header>
 
@@ -1199,6 +1205,14 @@
             <button type="button" class="seg-btn active" id="standingsDayBtn">Daily</button>
             <button type="button" class="seg-btn" id="standingsMonthBtn">Monthly</button>
             <button type="button" class="seg-btn" id="standingsAllBtn">All-Time</button>
+          </div>
+
+          <div class="row" style="justify-content: space-between; margin: -4px 0 12px; padding: 0 4px;">
+            <span class="muted" style="font-size: 12px; font-weight: 700;">Standings Table</span>
+            <label class="header-sub-toggle" for="alwaysShowSubtitlesToggle" title="Show finishing position subtitles" style="font-size: 12px;">
+              <input type="checkbox" id="alwaysShowSubtitlesToggle" checked />
+              <span>Full stats</span>
+            </label>
           </div>
 
           <div id="standingsMonthPickerWrap" style="display: none; margin-bottom: 12px;">
@@ -1399,7 +1413,7 @@
           </div>
         </details>
 
-        <div class="app-version-footer" id="appVersionFooter">Version 5.1 • Updated 27 Dec 2026, 14:21 GMT</div>
+        <div class="app-version-footer" id="appVersionFooter">Version 5.2 • Updated 27 Dec 2026, 16:14 GMT</div>
       </section>
     </main>
 
@@ -1795,6 +1809,7 @@
         if (shell) {
           shell.classList.toggle("race-tab-active", tabName === "race");
           shell.classList.toggle("standings-tab-active", tabName === "standings");
+          shell.classList.toggle("dice-tab-active", tabName === "dice");
         }
         syncBannerForActiveTab();
         navButtons.forEach((b) => b.classList.toggle("active", b.getAttribute("data-tab") === tabName));
