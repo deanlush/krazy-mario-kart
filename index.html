@@ -33,6 +33,8 @@
       --radius-sm: 12px;
       --nav-height: 70px;
       --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --banner-translate-y: -104px;
+      --banner-scale: 1.15;
     }
 
     [data-theme="dark"] {
@@ -188,7 +190,7 @@
       height: 100%;
       object-fit: cover;
       object-position: 50% 50%;
-      transform: translateY(-104px) scale(1.15);
+      transform: translateY(var(--banner-translate-y)) scale(var(--banner-scale));
       transform-origin: center center;
     }
 
@@ -1203,7 +1205,10 @@
       <section id="tab-history" class="tab-panel">
         <div class="card" style="padding: 12px 15px;">
           <div class="row" style="justify-content: space-between;">
-            <h2 class="card-title">Race History</h2>
+            <div class="row" style="gap: 8px;">
+              <button type="button" class="btn btn-secondary btn-sm" id="historyBackBtn">← Settings</button>
+              <h2 class="card-title">Race History</h2>
+            </div>
             <span class="muted" id="historySummary">0 races</span>
           </div>
         </div>
@@ -1235,7 +1240,10 @@
         <div class="card">
           <div class="card-header">
             <h2 class="card-title">Session Rolls</h2>
-            <button type="button" class="btn btn-secondary btn-sm" id="clearRollsBtn">Clear</button>
+            <div class="row" style="gap: 8px;">
+              <span class="badge" id="swapRateBadge">Swaps: 0 / 0</span>
+              <button type="button" class="btn btn-secondary btn-sm" id="clearRollsBtn">Clear</button>
+            </div>
           </div>
           <div id="rollHistoryList">
             <div class="empty-state" style="padding: 12px;">No rolls in this session yet.</div>
@@ -1303,7 +1311,7 @@
                 <span class="badge" id="ghSyncBadge">Local only</span>
               </div>
               <p class="muted" style="margin: 0 0 10px;">
-                Share results via <code>results.json</code> in your GitHub repo. Your token stays strictly on this phone and is never committed or exported. <em>Note:</em> Deleting a race locally won't delete it from GitHub—it will re-appear on the next sync unless removed from <code>results.json</code>.
+                Share results via <code>results.json</code> in your GitHub repo. Your token stays strictly on this phone and is never committed or exported. Deleted races are tracked via <code>deletedRaceIds</code> so they stay deleted across devices on sync.
               </p>
 
               <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px;">
@@ -1371,7 +1379,7 @@
           </div>
         </details>
 
-        <div class="app-version-footer" id="appVersionFooter">Version 4.10 • Updated 27 Dec 2026, 12:51 GMT</div>
+        <div class="app-version-footer" id="appVersionFooter">Version 5.0 • Updated 27 Dec 2026, 14:01 GMT</div>
       </section>
     </main>
 
@@ -1556,6 +1564,7 @@
           bannerZoom: 100,
           pointsScale: { ...DEFAULT_POINTS },
           playerColors: { ...DEFAULT_PLAYER_COLORS },
+          deletedRaceIds: [],
           races: []
         };
       }
@@ -1589,6 +1598,7 @@
             bannerZoom: Number.isFinite(bz) ? Math.min(250, Math.max(100, Math.round(bz))) : 100,
             pointsScale: sanitizePointsScale(parsed.pointsScale),
             playerColors: sanitizePlayerColors(parsed.playerColors),
+            deletedRaceIds: Array.isArray(parsed.deletedRaceIds) ? parsed.deletedRaceIds : [],
             races: Array.isArray(parsed.races) ? parsed.races : []
           };
         } catch (err) {
@@ -1669,6 +1679,14 @@
         if (typeof pendingConfirmAction === "function") pendingConfirmAction();
         closeConfirm();
       });
+      document.getElementById("confirmModal").addEventListener("click", (e) => {
+        if (e.target.id === "confirmModal") closeConfirm();
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && document.getElementById("confirmModal").classList.contains("open")) {
+          closeConfirm();
+        }
+      });
 
       function applyTheme() {
         document.documentElement.setAttribute("data-theme", state.theme);
@@ -1693,20 +1711,14 @@
 
       document.getElementById("settingsThemeBtn").addEventListener("click", toggleTheme);
       function syncBannerForActiveTab() {
-        const shell = document.querySelector(".app-shell");
         const bannerImg = document.querySelector("#brandLogoWrap img");
-        const isRace = Boolean(shell && shell.classList.contains("race-tab-active"));
         if (bannerImg) {
-          if (isRace) {
-            bannerImg.style.objectPosition = "50% 50%";
-            bannerImg.style.transform = "translateY(-104px) scale(1.15)";
-          } else {
-            bannerImg.style.objectPosition = "50% 50%";
-            bannerImg.style.transform = "none";
-          }
+          bannerImg.style.objectPosition = "";
+          bannerImg.style.transform = "";
         }
       }
       document.getElementById("openHistoryTabBtn").addEventListener("click", () => switchTab("history"));
+      document.getElementById("historyBackBtn").addEventListener("click", () => switchTab("settings"));
       document.getElementById("settingsRefreshBtn").addEventListener("click", async () => {
         const btn = document.getElementById("settingsRefreshBtn");
         btn.disabled = true;
@@ -1768,6 +1780,8 @@
         syncBannerForActiveTab();
         navButtons.forEach((b) => b.classList.toggle("active", b.getAttribute("data-tab") === tabName));
         tabPanels.forEach((p) => p.classList.toggle("active", p.id === "tab-" + tabName));
+        const mc = document.querySelector(".main-content");
+        if (mc) mc.scrollTop = 0;
         if (tabName === "standings") renderStandings();
         if (tabName === "history") renderHistory();
         if (tabName === "settings") {
@@ -2355,6 +2369,8 @@
         } else if (action === "delete") {
           openConfirm("Delete Race?", "Remove this race result from history and standings?", () => {
             state.races = state.races.filter((r) => r.id !== raceId);
+            if (!Array.isArray(state.deletedRaceIds)) state.deletedRaceIds = [];
+            if (!state.deletedRaceIds.includes(raceId)) state.deletedRaceIds.push(raceId);
             if (editingRaceId === raceId) resetRaceForm();
             saveState();
             updateRaceDateTally();
@@ -2449,6 +2465,9 @@
       function renderRollHistory() {
         document.getElementById("rollCountBadge").textContent =
           `${sessionRolls.length} roll${sessionRolls.length === 1 ? "" : "s"}`;
+        const swapCount = sessionRolls.filter((r) => r.swapLabel.startsWith("SWAP:")).length;
+        const rateEl = document.getElementById("swapRateBadge");
+        if (rateEl) rateEl.textContent = `Swaps: ${swapCount} / ${sessionRolls.length}`;
 
         const list = document.getElementById("rollHistoryList");
         if (sessionRolls.length === 0) {
@@ -2598,11 +2617,13 @@
         return new TextDecoder().decode(bytes);
       }
 
-      function mergeRaceLists(localRaces, remoteRaces) {
+      function mergeRaceLists(localRaces, remoteRaces, deletedIds) {
+        const deletedSet = new Set(Array.isArray(deletedIds) ? deletedIds : (state.deletedRaceIds || []));
         const byId = new Map();
         const addOrKeepNewer = (race) => {
           if (!race || typeof race !== "object") return;
           const id = race.id || uid();
+          if (deletedSet.has(id)) return;
           const candidate = { ...race, id };
           if (!byId.has(id)) {
             byId.set(id, candidate);
@@ -2634,6 +2655,7 @@
           updatedAt: new Date().toISOString(),
           pointsScale: state.pointsScale,
           playerColors: state.playerColors,
+          deletedRaceIds: Array.isArray(state.deletedRaceIds) ? state.deletedRaceIds : [],
           races: mergedRaces
         };
       }
@@ -2677,7 +2699,9 @@
             return;
           }
           const incoming = remote.data.data ? remote.data.data : remote.data;
-          const merged = mergeRaceLists(state.races, Array.isArray(incoming.races) ? incoming.races : []);
+          const mergedDeleted = Array.from(new Set([...(state.deletedRaceIds || []), ...(Array.isArray(incoming.deletedRaceIds) ? incoming.deletedRaceIds : [])]));
+          state.deletedRaceIds = mergedDeleted;
+          const merged = mergeRaceLists(state.races, Array.isArray(incoming.races) ? incoming.races : [], mergedDeleted);
           const addedCount = merged.length - state.races.length;
 
           state.races = merged;
@@ -2843,9 +2867,19 @@
         }
       });
 
-      document.getElementById("copyJsonBtn").addEventListener("click", () => {
+      document.getElementById("copyJsonBtn").addEventListener("click", async () => {
+        const payload = buildExportPayload();
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          try {
+            await navigator.clipboard.writeText(payload);
+            showToast("JSON copied to clipboard!");
+            return;
+          } catch (err) {
+            // Fall through to legacy copy
+          }
+        }
         const ta = document.createElement("textarea");
-        ta.value = buildExportPayload();
+        ta.value = payload;
         document.body.appendChild(ta);
         ta.select();
         try {
@@ -3004,6 +3038,12 @@
       renderPointsEditor();
       renderStandings();
       autoPullOnLaunch();
+
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", () => {
+          navigator.serviceWorker.register("./sw.js").catch(() => {});
+        });
+      }
     })();
   </script>
 </body>
