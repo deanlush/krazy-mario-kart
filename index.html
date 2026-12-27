@@ -508,32 +508,39 @@
       margin-bottom: 10px;
     }
 
+    .standing-row.rank-1 {
+      border: 2px solid #eab308;
+      box-shadow: 0 0 0 1px rgba(234, 179, 8, 0.25);
+    }
+    .standing-row.rank-2 {
+      border: 2px solid #94a3b8;
+      box-shadow: 0 0 0 1px rgba(148, 163, 184, 0.25);
+    }
+    .standing-row.rank-3 {
+      border: 2px solid #d97706;
+      box-shadow: 0 0 0 1px rgba(217, 119, 6, 0.25);
+    }
+
     .standing-top {
       display: grid;
-      grid-template-columns: 44px 1fr auto;
+      grid-template-columns: 58px 1fr auto;
       align-items: center;
       gap: 10px;
       margin-bottom: 8px;
     }
 
     .rank-badge {
-      width: 44px;
-      height: 38px;
+      width: 58px;
+      height: 48px;
       border-radius: 10px;
       display: grid;
       place-items: center;
       font-weight: 900;
-      font-size: 14px;
+      font-size: 16px;
       background: var(--surface);
       border: 1px solid var(--border);
       color: var(--text);
       overflow: hidden;
-    }
-
-    .rank-badge.has-img {
-      background: transparent;
-      border-color: transparent;
-      border-radius: 0;
     }
 
     .rank-badge img {
@@ -546,6 +553,15 @@
     .rank-badge.r1 { background: #facc15; color: #0f172a; border-color: #eab308; }
     .rank-badge.r2 { background: #cbd5e1; color: #0f172a; border-color: #94a3b8; }
     .rank-badge.r3 { background: #d97706; color: #ffffff; border-color: #b45309; }
+
+    .rank-badge.has-img,
+    .rank-badge.has-img.r1,
+    .rank-badge.has-img.r2,
+    .rank-badge.has-img.r3 {
+      background: transparent;
+      border: none;
+      border-radius: 0;
+    }
 
     .standing-name { font-size: 16px; font-weight: 800; display: flex; align-items: center; gap: 6px; }
     .standing-sub { font-size: 12px; color: var(--text-muted); font-weight: 600; }
@@ -1430,7 +1446,7 @@
           </div>
         </details>
 
-        <div class="app-version-footer" id="appVersionFooter">Version 5.6 • Updated 27 Dec 2026, 23:29 GMT</div>
+        <div class="app-version-footer" id="appVersionFooter">Version 5.7 • Updated 27 Dec 2026, 23:39 GMT</div>
       </section>
     </main>
 
@@ -2298,7 +2314,7 @@
 
           const alwaysOpen = state.alwaysShowSubtitles !== false;
           return `
-            <div class="standing-row${alwaysOpen ? " expanded" : ""}" role="button" tabindex="0" aria-expanded="${alwaysOpen ? "true" : "false"}">
+            <div class="standing-row${rank <= 3 ? ` rank-${rank}` : ""}${alwaysOpen ? " expanded" : ""}" role="button" tabindex="0" aria-expanded="${alwaysOpen ? "true" : "false"}">
               <div class="standing-top">
                 <div class="rank-badge ${badgeClass}${useRankImg ? " has-img" : ""}">${rankInner}</div>
                 <div>
