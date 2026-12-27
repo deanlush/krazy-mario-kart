@@ -133,6 +133,28 @@
       display: block;
     }
 
+    .app-shell.race-tab-active .top-bar {
+      justify-content: center;
+      padding-top: calc(12px + env(safe-area-inset-top));
+      padding-bottom: 12px;
+    }
+
+    .app-shell.race-tab-active .brand {
+      justify-content: center;
+      gap: 0;
+    }
+
+    .app-shell.race-tab-active .brand-icon {
+      width: 58px;
+      height: 58px;
+      border-radius: 14px;
+      font-size: 22px;
+    }
+
+    .app-shell.race-tab-active .brand-text {
+      display: none;
+    }
+
     .brand h1 {
       margin: 0;
       font-size: 17px;
@@ -148,12 +170,13 @@
     }
 
     .main-content {
-      flex: 1;
+      flex: 1 1 auto;
+      min-height: 0;
       overflow-y: auto;
       overflow-x: hidden;
       -webkit-overflow-scrolling: touch;
       overscroll-behavior-y: contain;
-      padding: 12px 12px calc(var(--nav-height) + 12px + env(safe-area-inset-bottom));
+      padding: 12px 12px calc(var(--nav-height) + 36px + env(safe-area-inset-bottom));
     }
 
     .tab-panel > .card:last-child,
@@ -1005,7 +1028,7 @@
   <link rel="icon" type="image/png" href="icon.png">
 </head>
 <body>
-  <div class="app-shell">
+  <div class="app-shell race-tab-active">
     <div class="racing-stripe" aria-hidden="true"></div>
 
     <!-- Top Header -->
@@ -1014,7 +1037,7 @@
         <div class="brand-icon" id="brandLogoWrap">
           <img src="icon.png" alt="Krazy Mario Kart" onerror="this.remove(); document.getElementById('brandLogoWrap').textContent='KM';" />
         </div>
-        <div>
+        <div class="brand-text">
           <h1>Krazy Mario Kart</h1>
           <p id="headerMeta">5 players • 0 races • Offline</p>
         </div>
@@ -1040,10 +1063,7 @@
             <input type="date" id="raceDateInput" />
             <div class="date-tally-bar" aria-live="polite">
               <span id="raceDateTallyText">0 races logged — will be Race #1</span>
-              <span style="display:flex; align-items:center; gap:6px;">
-                <span class="placed-pill" id="racePlacedText">0/5 placed</span>
-                <span class="date-tally-pill" id="raceDateTallyBadge">Race #1</span>
-              </span>
+              <span class="date-tally-pill" id="raceDateTallyBadge">Race #1</span>
             </div>
           </div>
 
@@ -1153,7 +1173,10 @@
           <div class="card-header">
             <h2 class="card-title">Appearance</h2>
           </div>
-          <button type="button" class="btn btn-secondary" id="settingsThemeBtn" style="width: 100%;">Switch Dark / Light Theme</button>
+          <div class="row" style="gap: 8px;">
+            <button type="button" class="btn btn-secondary" id="settingsThemeBtn" style="flex: 1;">Switch Dark / Light Theme</button>
+            <button type="button" class="btn btn-soft" id="settingsRefreshBtn">🔄 Refresh</button>
+          </div>
         </div>
 
         <div class="card">
@@ -1251,7 +1274,7 @@
           <button type="button" class="btn btn-danger" id="clearAllDataBtn" style="width: 100%;">Clear All Data</button>
         </div>
 
-        <div class="app-version-footer" id="appVersionFooter">Version 4.2 • Updated 26 Dec 2026, 22:17 GMT</div>
+        <div class="app-version-footer" id="appVersionFooter">Version 4.3 • Updated 27 Dec 2026, 00:08 GMT</div>
       </section>
     </main>
 
@@ -1563,6 +1586,22 @@
       }
 
       document.getElementById("settingsThemeBtn").addEventListener("click", toggleTheme);
+      document.getElementById("settingsRefreshBtn").addEventListener("click", async () => {
+        const btn = document.getElementById("settingsRefreshBtn");
+        btn.disabled = true;
+        try {
+          await autoPullOnLaunch();
+          updateHeaderMeta();
+          renderPlayerColorsEditor();
+          populateGhInputs();
+          renderPointsEditor();
+          renderStandings();
+          renderHistory();
+          showToast("Refreshed!");
+        } finally {
+          btn.disabled = false;
+        }
+      });
       document.getElementById("alwaysShowSubtitlesToggle").addEventListener("change", (e) => {
         state.alwaysShowSubtitles = Boolean(e.target.checked);
         saveState();
@@ -1597,6 +1636,8 @@
       const tabPanels = document.querySelectorAll(".tab-panel");
 
       function switchTab(tabName) {
+        const shell = document.querySelector(".app-shell");
+        if (shell) shell.classList.toggle("race-tab-active", tabName === "race");
         navButtons.forEach((b) => b.classList.toggle("active", b.getAttribute("data-tab") === tabName));
         tabPanels.forEach((p) => p.classList.toggle("active", p.id === "tab-" + tabName));
         if (tabName === "standings") renderStandings();
@@ -1685,10 +1726,7 @@
           }
         });
 
-        const placedEl = document.getElementById("racePlacedText");
-        if (placedEl) {
-          placedEl.textContent = `${usedNumbers.size}/${PLAYER_NAMES.length} placed`;
-        }
+
 
         hideRaceError();
       }
@@ -1765,15 +1803,21 @@
         const results = getCurrentFormSelections();
 
         const seen = {};
+        let placedCount = 0;
         for (const name of PLAYER_NAMES) {
           const v = results[name];
           if (v !== "nil") {
+            placedCount += 1;
             if (seen[v]) {
               showRaceError(`Tie detected: ${seen[v]} and ${name} are both ${ordinal(v)}. Each numbered position can only be used once.`);
               return;
             }
             seen[v] = name;
           }
+        }
+        if (placedCount < 4) {
+          showRaceError(`Please enter positions for at least 4 players (${placedCount} entered; 1 player can be Nil).`);
+          return;
         }
 
         if (editingRaceId) {
