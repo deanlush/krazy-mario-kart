@@ -3264,9 +3264,7 @@
           ghConfig.lastSyncedAt = new Date().toISOString();
           saveGhConfig();
           setGhStatus(`Auto-synced on launch — ${merged.length} race(s)${addedCount > 0 ? ` (+${addedCount} new)` : ""}.`, "ok");
-          if (addedCount > 0) {
-            showToast(`Updated: +${addedCount} new race${addedCount === 1 ? "" : "s"}`);
-          }
+          // Silent background sync: do not pop a toast on launch
         } catch (err) {
           // Silent fallback to localStorage when offline or unreachable
           console.warn("Auto-pull skipped:", err);
