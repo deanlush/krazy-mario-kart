@@ -1011,6 +1011,66 @@
       background: var(--danger-soft);
     }
 
+    .qr-dropdown {
+      margin-top: 10px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--surface-elevated);
+      overflow: hidden;
+    }
+
+    .qr-dropdown-summary {
+      list-style: none;
+      padding: 11px 14px;
+      font-size: 13px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      user-select: none;
+      color: var(--text);
+    }
+
+    .qr-dropdown-summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .qr-dropdown-summary::after {
+      content: "▾";
+      font-size: 13px;
+      color: var(--text-muted);
+      transition: transform 0.18s ease;
+    }
+
+    .qr-dropdown[open] .qr-dropdown-summary::after {
+      transform: rotate(180deg);
+    }
+
+    .qr-dropdown-body {
+      padding: 4px 14px 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .qr-canvas-wrap {
+      padding: 10px;
+      border-radius: 12px;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      line-height: 0;
+    }
+
+    .qr-url-caption {
+      font-size: 11px;
+      color: var(--text-muted);
+      word-break: break-all;
+      text-align: center;
+      font-weight: 600;
+    }
+
     .advanced-bubble {
       border: 1px solid var(--border);
       border-radius: var(--radius);
@@ -1378,6 +1438,22 @@
           <button type="button" class="btn btn-secondary" id="settingsThemeBtn" style="width: 100%;">Switch Dark / Light Theme</button>
         </div>
 
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Share App</h2>
+          </div>
+          <button type="button" class="btn btn-primary" id="shareAppBtn" style="width: 100%;">📤 Share Krazy Mario Kart</button>
+          <details class="qr-dropdown" id="shareQrDropdown">
+            <summary class="qr-dropdown-summary">Show QR Code</summary>
+            <div class="qr-dropdown-body">
+              <div class="qr-canvas-wrap">
+                <canvas id="shareQrCanvas" width="210" height="210" aria-label="QR code for Krazy Mario Kart"></canvas>
+              </div>
+              <div class="qr-url-caption" id="shareQrUrlCaption"></div>
+            </div>
+          </details>
+        </div>
+
         <details class="advanced-bubble" id="advancedSettingsBubble">
           <summary class="advanced-bubble-summary">Advanced Settings</summary>
           <div class="advanced-bubble-body">
@@ -1455,7 +1531,7 @@
           </div>
         </details>
 
-        <div class="app-version-footer" id="appVersionFooter">Version 5.9 • Updated 28 Dec 2026, 09:14 GMT</div>
+        <div class="app-version-footer" id="appVersionFooter">Version 5.9 • Updated 28 Dec 2026, 09:45 GMT</div>
       </section>
     </main>
 
@@ -2809,9 +2885,17 @@
         };
       }
 
+      function encodeGitHubPath(pathStr) {
+        return String(pathStr || "results.json")
+          .split("/")
+          .filter(Boolean)
+          .map((seg) => encodeURIComponent(seg))
+          .join("/");
+      }
+
       async function fetchRemoteResultsFile() {
         const { owner, repo, branch, path, token } = ghConfig;
-        const apiUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${path}?ref=${encodeURIComponent(branch)}`;
+        const apiUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${encodeGitHubPath(path)}?ref=${encodeURIComponent(branch)}`;
         const headers = { Accept: "application/vnd.github+json" };
         if (token) headers.Authorization = `Bearer ${token}`;
 
@@ -2892,13 +2976,18 @@
         try {
           const remote = await fetchRemoteResultsFile();
           let mergedRaces = state.races.slice();
+          let mergedDeleted = Array.isArray(state.deletedRaceIds) ? state.deletedRaceIds.slice() : [];
           if (remote.exists && remote.data) {
             const incoming = remote.data.data ? remote.data.data : remote.data;
+            if (Array.isArray(incoming.deletedRaceIds)) {
+              mergedDeleted = Array.from(new Set([...mergedDeleted, ...incoming.deletedRaceIds]));
+            }
             if (Array.isArray(incoming.races)) {
-              mergedRaces = mergeRaceLists(state.races, incoming.races);
+              mergedRaces = mergeRaceLists(state.races, incoming.races, mergedDeleted);
             }
           }
 
+          state.deletedRaceIds = mergedDeleted;
           state.races = mergedRaces;
           saveState();
 
@@ -2906,7 +2995,7 @@
           const contentB64 = utf8ToBase64(JSON.stringify(payloadObj, null, 2));
 
           const { owner, repo, branch, path, token } = ghConfig;
-          const apiUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${path}`;
+          const apiUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${encodeGitHubPath(path)}`;
           const body = {
             message: `Update Krazy Mario Kart results (${mergedRaces.length} races)`,
             content: contentB64,
@@ -3063,7 +3152,12 @@
             showToast(`Replaced with ${incoming.races.length} race(s)`);
           } else {
             const before = state.races.length;
-            state.races = mergeRaceLists(state.races, incoming.races);
+            const mergedDeleted = Array.from(new Set([
+              ...(state.deletedRaceIds || []),
+              ...(Array.isArray(incoming.deletedRaceIds) ? incoming.deletedRaceIds : [])
+            ]));
+            state.deletedRaceIds = mergedDeleted;
+            state.races = mergeRaceLists(state.races, incoming.races, mergedDeleted);
             if (incoming.playerColors) {
               state.playerColors = sanitizePlayerColors(incoming.playerColors);
             }
@@ -3147,9 +3241,14 @@
           if (!incoming || !Array.isArray(incoming.races)) return;
 
           const beforeCount = state.races.length;
-          const merged = mergeRaceLists(state.races, incoming.races);
+          const mergedDeleted = Array.from(new Set([
+            ...(state.deletedRaceIds || []),
+            ...(Array.isArray(incoming.deletedRaceIds) ? incoming.deletedRaceIds : [])
+          ]));
+          const merged = mergeRaceLists(state.races, incoming.races, mergedDeleted);
           const addedCount = merged.length - beforeCount;
 
+          state.deletedRaceIds = mergedDeleted;
           state.races = merged;
           if (incoming.pointsScale) state.pointsScale = sanitizePointsScale(incoming.pointsScale);
           if (incoming.playerColors) state.playerColors = sanitizePlayerColors(incoming.playerColors);
@@ -3174,6 +3273,317 @@
         }
       }
 
+      document.getElementById("shareAppBtn").addEventListener("click", async () => {
+        const shareUrl = window.location.href;
+        const shareData = {
+          title: "Krazy Mario Kart",
+          text: "Check out our Krazy Mario Kart standings & dice app!",
+          url: shareUrl
+        };
+        if (navigator.share) {
+          try {
+            await navigator.share(shareData);
+            return;
+          } catch (err) {
+            if (err && err.name === "AbortError") return;
+          }
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          try {
+            await navigator.clipboard.writeText(shareUrl);
+            showToast("Link copied to clipboard!");
+            return;
+          } catch (err) {
+            // fallback below
+          }
+        }
+        showToast(shareUrl);
+      });
+
+      /* ---------------- OFFLINE QR CODE (BYTE MODE, ECC L) ---------------- */
+      function renderQrCodeToCanvas(canvas, text) {
+        if (!canvas) return;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return;
+
+        // Minimal, reliable offline QR generator for short/medium URLs (Versions 1..6, ECC L)
+        // Uses GF(256) Reed-Solomon and standard QR matrix placement.
+        const GF_EXP = new Uint8Array(512);
+        const GF_LOG = new Uint8Array(256);
+        let x = 1;
+        for (let i = 0; i < 255; i++) {
+          GF_EXP[i] = x;
+          GF_LOG[x] = i;
+          x <<= 1;
+          if (x & 0x100) x ^= 0x11d;
+        }
+        for (let i = 255; i < 512; i++) GF_EXP[i] = GF_EXP[i - 255];
+
+        function gfMul(a, b) {
+          return (a === 0 || b === 0) ? 0 : GF_EXP[GF_LOG[a] + GF_LOG[b]];
+        }
+
+        function rsGeneratorPoly(ecLen) {
+          let poly = [1];
+          for (let i = 0; i < ecLen; i++) {
+            const next = new Array(poly.length + 1).fill(0);
+            const factor = GF_EXP[i];
+            for (let j = 0; j < poly.length; j++) {
+              next[j] ^= poly[j];
+              next[j + 1] ^= gfMul(poly[j], factor);
+            }
+            poly = next;
+          }
+          return poly;
+        }
+
+        function rsEncode(data, ecLen) {
+          const gen = rsGeneratorPoly(ecLen);
+          const msg = data.concat(new Array(ecLen).fill(0));
+          for (let i = 0; i < data.length; i++) {
+            const coef = msg[i];
+            if (coef !== 0) {
+              for (let j = 0; j < gen.length; j++) {
+                msg[i + j] ^= gfMul(gen[j], coef);
+              }
+            }
+          }
+          return msg.slice(data.length);
+        }
+
+        // [version, totalCodewords, ecCodewordsPerBlock, numBlocks, alignCenters]
+        const SPECS = [
+          null,
+          [1, 26, 7, 1, []],
+          [2, 44, 10, 1, [6, 18]],
+          [3, 70, 15, 1, [6, 22]],
+          [4, 100, 20, 1, [6, 26]],
+          [5, 134, 26, 1, [6, 30]],
+          [6, 172, 18, 2, [6, 34]]
+        ];
+
+        const bytes = Array.from(new TextEncoder().encode(String(text || "")));
+        let chosen = null;
+        for (let v = 1; v <= 6; v++) {
+          const [, totalCw, ecCw, blocks] = SPECS[v];
+          const dataCw = totalCw - ecCw * blocks;
+          const ccBits = v < 10 ? 8 : 16;
+          const capBytes = Math.floor((dataCw * 8 - 4 - ccBits) / 8);
+          if (bytes.length <= capBytes) {
+            chosen = { v, totalCw, ecCw, blocks, dataCw, ccBits };
+            break;
+          }
+        }
+
+        const size = chosen ? (17 + chosen.v * 4) : 0;
+        if (!chosen) {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.fillStyle = "#0f172a";
+          ctx.font = "600 12px sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText("URL too long for offline QR", canvas.width / 2, canvas.height / 2);
+          return;
+        }
+
+        // Pack bit stream
+        const bits = [];
+        const pushBits = (val, len) => {
+          for (let i = len - 1; i >= 0; i--) bits.push((val >> i) & 1);
+        };
+        pushBits(0b0100, 4); // byte mode
+        pushBits(bytes.length, chosen.ccBits);
+        bytes.forEach((b) => pushBits(b, 8));
+        const maxBits = chosen.dataCw * 8;
+        const termLen = Math.min(4, maxBits - bits.length);
+        if (termLen > 0) pushBits(0, termLen);
+        while (bits.length % 8 !== 0) bits.push(0);
+        const padBytes = [0xec, 0x11];
+        let padIdx = 0;
+        while (bits.length < maxBits) {
+          pushBits(padBytes[padIdx % 2], 8);
+          padIdx++;
+        }
+
+        const dataCodewords = [];
+        for (let i = 0; i < chosen.dataCw; i++) {
+          let val = 0;
+          for (let b = 0; b < 8; b++) val = (val << 1) | bits[i * 8 + b];
+          dataCodewords.push(val);
+        }
+
+        // Split into blocks & compute RS EC
+        const dataBlocks = [];
+        const ecBlocks = [];
+        const baseLen = Math.floor(chosen.dataCw / chosen.blocks);
+        const extra = chosen.dataCw % chosen.blocks;
+        let offset = 0;
+        for (let b = 0; b < chosen.blocks; b++) {
+          const len = baseLen + (b < extra ? 1 : 0);
+          const blk = dataCodewords.slice(offset, offset + len);
+          offset += len;
+          dataBlocks.push(blk);
+          ecBlocks.push(rsEncode(blk, chosen.ecCw));
+        }
+
+        const finalCw = [];
+        const maxDataLen = Math.max(...dataBlocks.map((d) => d.length));
+        for (let i = 0; i < maxDataLen; i++) {
+          for (let b = 0; b < chosen.blocks; b++) {
+            if (i < dataBlocks[b].length) finalCw.push(dataBlocks[b][i]);
+          }
+        }
+        for (let i = 0; i < chosen.ecCw; i++) {
+          for (let b = 0; b < chosen.blocks; b++) {
+            finalCw.push(ecBlocks[b][i]);
+          }
+        }
+
+        // Matrix setup
+        const matrix = Array.from({ length: size }, () => new Int8Array(size)); // 0 empty, 1 dark, -1 light
+        const reserved = Array.from({ length: size }, () => new Uint8Array(size));
+
+        const setModule = (r, c, dark, isReserved) => {
+          if (r < 0 || c < 0 || r >= size || c >= size) return;
+          matrix[r][c] = dark ? 1 : -1;
+          if (isReserved) reserved[r][c] = 1;
+        };
+
+        const drawFinder = (r0, c0) => {
+          for (let r = -1; r <= 7; r++) {
+            for (let c = -1; c <= 7; c++) {
+              const rr = r0 + r;
+              const cc = c0 + c;
+              if (rr < 0 || cc < 0 || rr >= size || cc >= size) continue;
+              const inBox = r >= 0 && r <= 6 && c >= 0 && c <= 6;
+              const border = r === 0 || r === 6 || c === 0 || c === 6;
+              const center = r >= 2 && r <= 4 && c >= 2 && c <= 4;
+              setModule(rr, cc, inBox && (border || center), true);
+            }
+          }
+        };
+
+        drawFinder(0, 0);
+        drawFinder(0, size - 7);
+        drawFinder(size - 7, 0);
+
+        const alignCoords = SPECS[chosen.v][4];
+        if (alignCoords.length) {
+          for (const r of alignCoords) {
+            for (const c of alignCoords) {
+              if ((r === alignCoords[0] && c === alignCoords[0]) ||
+                  (r === alignCoords[0] && c === alignCoords[alignCoords.length - 1]) ||
+                  (r === alignCoords[alignCoords.length - 1] && c === alignCoords[0])) continue;
+              for (let dr = -2; dr <= 2; dr++) {
+                for (let dc = -2; dc <= 2; dc++) {
+                  const dark = Math.max(Math.abs(dr), Math.abs(dc)) !== 1;
+                  setModule(r + dr, c + dc, dark, true);
+                }
+              }
+            }
+          }
+        }
+
+        for (let i = 8; i < size - 8; i++) {
+          const dark = i % 2 === 0;
+          setModule(6, i, dark, true);
+          setModule(i, 6, dark, true);
+        }
+        setModule(size - 8, 8, true, true);
+
+        // Reserve format info areas
+        for (let i = 0; i < 9; i++) {
+          if (i < size) {
+            reserved[8][i] = 1;
+            reserved[i][8] = 1;
+          }
+        }
+        for (let i = 0; i < 7; i++) {
+          reserved[size - 1 - i][8] = 1;
+          reserved[8][size - 1 - i] = 1;
+        }
+
+        // Place data bits
+        const allBits = [];
+        finalCw.forEach((cw) => {
+          for (let b = 7; b >= 0; b--) allBits.push((cw >> b) & 1);
+        });
+        let bitIdx = 0;
+        let upward = true;
+        for (let col = size - 1; col > 0; col -= 2) {
+          if (col === 6) col = 5;
+          for (let count = 0; count < size; count++) {
+            const row = upward ? (size - 1 - count) : count;
+            for (let dc = 0; dc < 2; dc++) {
+              const c = col - dc;
+              if (reserved[row][c]) continue;
+              const bit = bitIdx < allBits.length ? allBits[bitIdx++] : 0;
+              matrix[row][c] = bit ? 1 : -1;
+            }
+          }
+          upward = !upward;
+        }
+
+        // Apply mask 0: (row + col) % 2 === 0
+        for (let r = 0; r < size; r++) {
+          for (let c = 0; c < size; c++) {
+            if (reserved[r][c]) continue;
+            if ((r + c) % 2 === 0) matrix[r][c] = matrix[r][c] === 1 ? -1 : 1;
+          }
+        }
+
+        // Format bits for ECC L (01) + mask 0 (000) => BCH 0x77c0
+        const fmtBits = [];
+        const fmtVal = 0x77c0;
+        for (let i = 14; i >= 0; i--) fmtBits.push((fmtVal >> i) & 1);
+
+        const posA = [[0,8],[1,8],[2,8],[3,8],[4,8],[5,8],[7,8],[8,8],[8,7],[8,5],[8,4],[8,3],[8,2],[8,1],[8,0]];
+        const posB = [[8,size-1],[8,size-2],[8,size-3],[8,size-4],[8,size-5],[8,size-6],[8,size-7],[size-7,8],[size-6,8],[size-5,8],[size-4,8],[size-3,8],[size-2,8],[size-1,8]];
+        for (let i = 0; i < 15; i++) {
+          const dark = fmtBits[i] === 1;
+          const [r1, c1] = posA[i];
+          setModule(r1, c1, dark, false);
+          if (i < posB.length) {
+            const [r2, c2] = posB[i];
+            setModule(r2, c2, dark, false);
+          }
+        }
+
+        const quiet = 4;
+        const totalModules = size + quiet * 2;
+        const scale = Math.max(2, Math.floor(canvas.width / totalModules));
+        const drawSize = totalModules * scale;
+        canvas.width = drawSize;
+        canvas.height = drawSize;
+
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, drawSize, drawSize);
+        ctx.fillStyle = "#0f172a";
+        for (let r = 0; r < size; r++) {
+          for (let c = 0; c < size; c++) {
+            if (matrix[r][c] === 1) {
+              ctx.fillRect((c + quiet) * scale, (r + quiet) * scale, scale, scale);
+            }
+          }
+        }
+      }
+
+      const shareQrDropdown = document.getElementById("shareQrDropdown");
+      const shareQrCanvas = document.getElementById("shareQrCanvas");
+      const shareQrCaption = document.getElementById("shareQrUrlCaption");
+      if (shareQrDropdown && shareQrCanvas) {
+        const updateQr = () => {
+          const url = window.location.href;
+          if (shareQrCaption) shareQrCaption.textContent = url;
+          renderQrCodeToCanvas(shareQrCanvas, url);
+        };
+        updateQr();
+        shareQrDropdown.addEventListener("toggle", () => {
+          if (shareQrDropdown.open) updateQr();
+        });
+      }
+
       /* =====================================================================
          INITIAL BOOT
          ===================================================================== */
@@ -3191,7 +3601,12 @@
 
       if ("serviceWorker" in navigator) {
         window.addEventListener("load", () => {
-          navigator.serviceWorker.register("./sw.js").catch(() => {});
+          navigator.serviceWorker.register("./sw.js").then((reg) => {
+            reg.update();
+            document.addEventListener("visibilitychange", () => {
+              if (document.visibilityState === "visible") reg.update();
+            });
+          }).catch(() => {});
         });
       }
     })();

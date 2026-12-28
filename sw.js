@@ -1,14 +1,9 @@
-const CACHE_NAME = "kmk-cache-v5-0";
-const APP_SHELL = [
-  "./",
-  "./index.html",
-  "./manifest.json",
-  "./icon.png"
-];
+const CACHE_NAME = "kmk-shell-v1";
+const ASSETS = ["./", "./index.html", "./manifest.json", "./icon.png", "./banner.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL)).catch(() => {})
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS)).catch(() => {})
   );
   self.skipWaiting();
 });
@@ -23,23 +18,46 @@ self.addEventListener("activate", (event) => {
 });
 
 self.addEventListener("fetch", (event) => {
-  const url = event.request.url;
-  // Always bypass cache for GitHub API sync calls
-  if (url.includes("api.github.com") || event.request.method !== "GET") {
+  const req = event.request;
+  const url = new URL(req.url);
+
+  // Always bypass cache for GitHub API sync calls and non-GET requests
+  if (req.method !== "GET" || url.hostname === "api.github.com") {
     return;
   }
-  event.respondWith(
-    caches.match(event.request).then((cached) => {
-      const fetchPromise = fetch(event.request)
-        .then((response) => {
-          if (response && response.status === 200 && response.type === "basic") {
-            const copy = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+
+  const isHtml =
+    req.mode === "navigate" ||
+    url.pathname.endsWith("/") ||
+    url.pathname.endsWith("/index.html");
+
+  if (isHtml) {
+    // Network-first for HTML so updates appear automatically when online
+    event.respondWith(
+      fetch(req)
+        .then((res) => {
+          if (res && res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
           }
-          return response;
+          return res;
         })
-        .catch(() => cached);
-      return cached || fetchPromise;
+        .catch(() => caches.match(req).then((c) => c || caches.match("./index.html")))
+    );
+    return;
+  }
+
+  // Cache-first for static assets (icons, banner, manifest)
+  event.respondWith(
+    caches.match(req).then((cached) => {
+      if (cached) return cached;
+      return fetch(req).then((res) => {
+        if (res && res.ok && res.type === "basic") {
+          const copy = res.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
+        }
+        return res;
+      });
     })
   );
 });
