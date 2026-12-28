@@ -460,13 +460,21 @@
        ===================================================================== */
     .segmented-3 {
       display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      gap: 3px;
-      padding: 4px;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 5px;
+      padding: 5px;
       border-radius: 12px;
       background: var(--surface-elevated);
       border: 1px solid var(--border);
       margin-bottom: 12px;
+    }
+
+    .segmented-3 .seg-btn {
+      grid-column: span 2;
+    }
+
+    .segmented-3 .seg-btn.span-3 {
+      grid-column: span 3;
     }
 
     .seg-btn {
@@ -589,6 +597,57 @@
       height: 100%;
       border-radius: 999px;
       transition: width 0.3s ease;
+    }
+
+    .pts-bar-track.diverging {
+      position: relative;
+      overflow: visible;
+      height: 12px;
+      border-radius: 999px;
+      background: var(--border);
+    }
+
+    .pts-bar-track.diverging::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: -3px;
+      bottom: -3px;
+      width: 2px;
+      transform: translateX(-50%);
+      background: var(--text);
+      opacity: 0.75;
+      border-radius: 2px;
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    .pts-bar-pos,
+    .pts-bar-neg {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      transition: width 0.3s ease;
+    }
+
+    .pts-bar-pos {
+      left: 50%;
+      border-radius: 0 999px 999px 0;
+      z-index: 2;
+    }
+
+    .pts-bar-neg {
+      right: 50%;
+      border-radius: 999px 0 0 999px;
+      opacity: 0.55;
+      background-image: repeating-linear-gradient(
+        -45deg,
+        rgba(255, 255, 255, 0.38) 0,
+        rgba(255, 255, 255, 0.38) 4px,
+        transparent 4px,
+        transparent 8px
+      );
+      z-index: 2;
     }
 
     .standing-row {
@@ -1309,8 +1368,8 @@
             <button type="button" class="seg-btn active" id="standingsDayBtn">Daily</button>
             <button type="button" class="seg-btn" id="standingsMonthBtn">Monthly</button>
             <button type="button" class="seg-btn" id="standingsAllBtn">All-Time</button>
-            <button type="button" class="seg-btn" id="standingsFormBtn">Form</button>
-            <button type="button" class="seg-btn" id="standingsImprovedBtn">Improved</button>
+            <button type="button" class="seg-btn span-3" id="standingsFormBtn">Current Form</button>
+            <button type="button" class="seg-btn span-3" id="standingsImprovedBtn">Most Improved</button>
           </div>
 
           <div class="row" style="justify-content: space-between; margin: -4px 0 12px; padding: 0 4px;">
@@ -1534,7 +1593,7 @@
           </div>
         </details>
 
-        <div class="app-version-footer" id="appVersionFooter">Version 5.9 • Updated 28 Dec 2026, 09:45 GMT</div>
+        <div class="app-version-footer" id="appVersionFooter">Version 6.1 • Updated 28 Dec 2026, 14:52 GMT</div>
       </section>
     </main>
 
@@ -2527,11 +2586,13 @@
         if (standingsMode === "improved") {
           const impRows = computeImprovedStandings(filteredRaces, FORM_WINDOW, IMPROVED_MIN_RACES);
           const qualifiedRows = impRows.filter((r) => r.qualified);
-          const maxDelta = Math.max(0.01, ...qualifiedRows.map((r) => Math.max(0, r.delta)));
+          const maxAbsDelta = Math.max(0.01, ...qualifiedRows.map((r) => Math.abs(r.delta)));
           const alwaysOpen = state.alwaysShowSubtitles !== false;
           listEl.innerHTML = impRows.map((row, idx) => {
             const rank = idx + 1;
-            const pct = row.qualified && row.delta > 0 ? Math.round((row.delta / maxDelta) * 100) : 0;
+            const halfPct = row.qualified ? Math.min(50, Math.round((Math.abs(row.delta) / maxAbsDelta) * 50)) : 0;
+            const posWidth = row.qualified && row.delta > 0 ? halfPct : 0;
+            const negWidth = row.qualified && row.delta < 0 ? halfPct : 0;
             const sign = row.delta > 0 ? "+" : "";
             const scoreText = row.qualified ? `${sign}${row.delta.toFixed(2)}` : "—";
             const badgeClass = row.qualified && rank === 1 ? "r1" : row.qualified && rank === 2 ? "r2" : row.qualified && rank === 3 ? "r3" : "";
@@ -2550,8 +2611,9 @@
                     </div>
                   </div>
                   <div class="standing-pts">${scoreText} <span class="muted" style="font-size:12px;">${row.qualified ? "Δ/race" : `${row.totalRaces}/${IMPROVED_MIN_RACES}`}</span></div>
-                  <div class="pts-bar-track">
-                    <div class="pts-bar-fill" style="width:${pct}%; background:${row.color};"></div>
+                  <div class="pts-bar-track diverging" title="0 baseline (centre) • Left: decline • Right: improvement">
+                    <div class="pts-bar-neg" style="width:${negWidth}%; background:${row.color};"></div>
+                    <div class="pts-bar-pos" style="width:${posWidth}%; background:${row.color};"></div>
                   </div>
                 </div>
                 <div class="standing-breakdown">
