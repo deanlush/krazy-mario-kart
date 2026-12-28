@@ -460,8 +460,8 @@
        ===================================================================== */
     .segmented-3 {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 4px;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 3px;
       padding: 4px;
       border-radius: 12px;
       background: var(--surface-elevated);
@@ -472,13 +472,14 @@
     .seg-btn {
       border: none;
       border-radius: 9px;
-      padding: 10px 6px;
+      padding: 9px 4px;
       font-family: var(--font);
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 700;
       background: transparent;
       color: var(--text-muted);
       cursor: pointer;
+      white-space: nowrap;
     }
 
     .seg-btn.active {
@@ -1308,6 +1309,8 @@
             <button type="button" class="seg-btn active" id="standingsDayBtn">Daily</button>
             <button type="button" class="seg-btn" id="standingsMonthBtn">Monthly</button>
             <button type="button" class="seg-btn" id="standingsAllBtn">All-Time</button>
+            <button type="button" class="seg-btn" id="standingsFormBtn">Form</button>
+            <button type="button" class="seg-btn" id="standingsImprovedBtn">Improved</button>
           </div>
 
           <div class="row" style="justify-content: space-between; margin: -4px 0 12px; padding: 0 4px;">
@@ -2206,6 +2209,123 @@
       /* =====================================================================
          TAB 2: STANDINGS (ALL-TIME, MONTHLY, DAY SCORE + F1 COUNTBACK)
          ===================================================================== */
+
+      const FORM_WINDOW = 10;
+      const IMPROVED_MIN_RACES = 12;
+
+      function getChronologicalRaces() {
+        return state.races.slice().sort((a, b) => {
+          const da = a.date || "";
+          const db = b.date || "";
+          if (da !== db) return da < db ? -1 : 1;
+          return (a.createdAt || 0) - (b.createdAt || 0);
+        });
+      }
+
+      function computeFormStandings(races, windowSize) {
+        const players = getPlayers();
+        const ordered = races.slice().sort((a, b) => {
+          const da = a.date || "";
+          const db = b.date || "";
+          if (da !== db) return da < db ? -1 : 1;
+          return (a.createdAt || 0) - (b.createdAt || 0);
+        });
+
+        const rows = players.map((p) => {
+          const series = ordered.map((race) => {
+            const rawPos = race.results ? race.results[p.name] : "nil";
+            if (rawPos === null || rawPos === undefined || rawPos === "nil" || rawPos === "") {
+              return { pts: pointsFor("nil"), isNil: true };
+            }
+            const num = parseInt(rawPos, 10);
+            if (Number.isFinite(num) && num >= 1 && num <= 12) {
+              return { pts: pointsFor(num), isNil: false };
+            }
+            return { pts: pointsFor("nil"), isNil: true };
+          });
+
+          const totalRaces = series.length;
+          const n = Math.min(windowSize, totalRaces);
+          const recentSlice = n > 0 ? series.slice(-n) : [];
+          const recentPts = recentSlice.reduce((acc, item) => acc + item.pts, 0);
+          const recentNils = recentSlice.filter((item) => item.isNil).length;
+          const formAvg = n > 0 ? recentPts / n : 0;
+
+          return {
+            name: p.name,
+            color: p.color,
+            totalRaces,
+            windowCount: n,
+            recentPts,
+            recentNils,
+            formAvg
+          };
+        });
+
+        rows.sort((a, b) => {
+          if (b.formAvg !== a.formAvg) return b.formAvg - a.formAvg;
+          if (b.recentPts !== a.recentPts) return b.recentPts - a.recentPts;
+          return a.name.localeCompare(b.name);
+        });
+        return rows;
+      }
+
+      function computeImprovedStandings(races, windowSize, minRaces) {
+        const players = getPlayers();
+        const ordered = races.slice().sort((a, b) => {
+          const da = a.date || "";
+          const db = b.date || "";
+          if (da !== db) return da < db ? -1 : 1;
+          return (a.createdAt || 0) - (b.createdAt || 0);
+        });
+
+        const rows = players.map((p) => {
+          const series = ordered.map((race) => {
+            const rawPos = race.results ? race.results[p.name] : "nil";
+            if (rawPos === null || rawPos === undefined || rawPos === "nil" || rawPos === "") {
+              return pointsFor("nil");
+            }
+            const num = parseInt(rawPos, 10);
+            if (Number.isFinite(num) && num >= 1 && num <= 12) {
+              return pointsFor(num);
+            }
+            return pointsFor("nil");
+          });
+
+          const totalRaces = series.length;
+          const qualified = totalRaces >= minRaces;
+          const n = Math.min(windowSize, Math.max(1, Math.floor(totalRaces / 2)));
+          const recentSlice = totalRaces > 0 ? series.slice(-n) : [];
+          const earlierSlice = totalRaces > n ? series.slice(0, totalRaces - n) : [];
+
+          const recentAvg = recentSlice.length > 0
+            ? recentSlice.reduce((a, b) => a + b, 0) / recentSlice.length
+            : 0;
+          const earlierAvg = earlierSlice.length > 0
+            ? earlierSlice.reduce((a, b) => a + b, 0) / earlierSlice.length
+            : 0;
+          const delta = qualified && earlierSlice.length > 0 ? recentAvg - earlierAvg : 0;
+
+          return {
+            name: p.name,
+            color: p.color,
+            totalRaces,
+            qualified,
+            recentAvg,
+            earlierAvg,
+            delta
+          };
+        });
+
+        rows.sort((a, b) => {
+          if (a.qualified !== b.qualified) return a.qualified ? -1 : 1;
+          if (b.delta !== a.delta) return b.delta - a.delta;
+          if (b.recentAvg !== a.recentAvg) return b.recentAvg - a.recentAvg;
+          return a.name.localeCompare(b.name);
+        });
+        return rows;
+      }
+
       function computeStandings(races) {
         const players = getPlayers();
         const table = players.map((p) => {
@@ -2350,10 +2470,103 @@
             ? "No race months yet. Log a race to view Monthly Snapshot."
             : standingsMode === "day"
               ? "No race dates yet. Log a race to view Day Score."
-              : "No races logged yet. Head to the Race tab!";
+              : standingsMode === "form"
+                ? "Log a race to see rolling Form."
+                : standingsMode === "improved"
+                  ? "Log more races to track Most Improved."
+                  : "No races logged yet. Head to the Race tab!";
           listEl.innerHTML = `<div class="empty-state">${emptyMsg}</div>`;
           const tbEmpty = document.getElementById("tiebreakFooter");
           if (tbEmpty) tbEmpty.style.display = "none";
+          return;
+        }
+
+        if (standingsMode === "form") {
+          const formRows = computeFormStandings(filteredRaces, FORM_WINDOW);
+          const maxAvg = Math.max(0.01, formRows[0].formAvg);
+          const alwaysOpen = state.alwaysShowSubtitles !== false;
+          listEl.innerHTML = formRows.map((row, idx) => {
+            const rank = idx + 1;
+            const pct = Math.round((row.formAvg / maxAvg) * 100);
+            const badgeClass = rank === 1 ? "r1" : rank === 2 ? "r2" : rank === 3 ? "r3" : "";
+            const useRankImg = rank >= 1 && rank <= 5;
+            const rankInner = useRankImg
+              ? `<img src="rank-${rank}.png" alt="${ordinal(rank)}" onerror="this.parentElement.classList.remove('has-img'); this.replaceWith(document.createTextNode('${rank}'));" />`
+              : `${rank}`;
+            return `
+              <div class="standing-row${rank <= 3 ? ` rank-${rank}` : ""}${alwaysOpen ? " expanded" : ""}">
+                <div class="standing-top">
+                  <div class="rank-badge ${badgeClass}${useRankImg ? " has-img" : ""}">${rankInner}</div>
+                  <div>
+                    <div class="standing-name">
+                      <span class="player-dot" style="background:${row.color};"></span>
+                      <span>${row.name}</span>
+                    </div>
+                  </div>
+                  <div class="standing-pts">${row.formAvg.toFixed(2)} <span class="muted" style="font-size:12px;">avg</span></div>
+                  <div class="pts-bar-track">
+                    <div class="pts-bar-fill" style="width:${pct}%; background:${row.color};"></div>
+                  </div>
+                </div>
+                <div class="standing-breakdown">
+                  <span class="breakdown-pill">Last ${row.windowCount} races (incl. Nil)</span>
+                  <span class="breakdown-pill">${row.recentPts} pts</span>
+                  <span class="breakdown-pill">${row.recentNils} Nil</span>
+                </div>
+              </div>
+            `;
+          }).join("");
+          const tbForm = document.getElementById("tiebreakFooter");
+          if (tbForm) {
+            tbForm.textContent = `Rolling Form: average points across last ${FORM_WINDOW} races (including Nil = 0 pts)`;
+            tbForm.style.display = "block";
+          }
+          return;
+        }
+
+        if (standingsMode === "improved") {
+          const impRows = computeImprovedStandings(filteredRaces, FORM_WINDOW, IMPROVED_MIN_RACES);
+          const qualifiedRows = impRows.filter((r) => r.qualified);
+          const maxDelta = Math.max(0.01, ...qualifiedRows.map((r) => Math.max(0, r.delta)));
+          const alwaysOpen = state.alwaysShowSubtitles !== false;
+          listEl.innerHTML = impRows.map((row, idx) => {
+            const rank = idx + 1;
+            const pct = row.qualified && row.delta > 0 ? Math.round((row.delta / maxDelta) * 100) : 0;
+            const sign = row.delta > 0 ? "+" : "";
+            const scoreText = row.qualified ? `${sign}${row.delta.toFixed(2)}` : "—";
+            const badgeClass = row.qualified && rank === 1 ? "r1" : row.qualified && rank === 2 ? "r2" : row.qualified && rank === 3 ? "r3" : "";
+            const useRankImg = row.qualified && rank >= 1 && rank <= 5;
+            const rankInner = useRankImg
+              ? `<img src="rank-${rank}.png" alt="${ordinal(rank)}" onerror="this.parentElement.classList.remove('has-img'); this.replaceWith(document.createTextNode('${rank}'));" />`
+              : `${rank}`;
+            return `
+              <div class="standing-row${row.qualified && rank <= 3 ? ` rank-${rank}` : ""}${alwaysOpen ? " expanded" : ""}">
+                <div class="standing-top">
+                  <div class="rank-badge ${badgeClass}${useRankImg ? " has-img" : ""}">${rankInner}</div>
+                  <div>
+                    <div class="standing-name">
+                      <span class="player-dot" style="background:${row.color};"></span>
+                      <span>${row.name}</span>
+                    </div>
+                  </div>
+                  <div class="standing-pts">${scoreText} <span class="muted" style="font-size:12px;">${row.qualified ? "Δ/race" : `${row.totalRaces}/${IMPROVED_MIN_RACES}`}</span></div>
+                  <div class="pts-bar-track">
+                    <div class="pts-bar-fill" style="width:${pct}%; background:${row.color};"></div>
+                  </div>
+                </div>
+                <div class="standing-breakdown">
+                  ${row.qualified
+                    ? `<span class="breakdown-pill">${row.earlierAvg.toFixed(2)} → ${row.recentAvg.toFixed(2)} pts/race</span><span class="breakdown-pill">Incl. Nil</span>`
+                    : `<span class="breakdown-pill">Needs ${IMPROVED_MIN_RACES} races to qualify</span>`}
+                </div>
+              </div>
+            `;
+          }).join("");
+          const tbImp = document.getElementById("tiebreakFooter");
+          if (tbImp) {
+            tbImp.textContent = `Most Improved: recent average minus earlier average (incl. Nil = 0 pts; min ${IMPROVED_MIN_RACES} races)`;
+            tbImp.style.display = "block";
+          }
           return;
         }
 
@@ -2446,12 +2659,16 @@
         document.getElementById("standingsAllBtn").classList.toggle("active", mode === "all");
         document.getElementById("standingsMonthBtn").classList.toggle("active", mode === "month");
         document.getElementById("standingsDayBtn").classList.toggle("active", mode === "day");
+        document.getElementById("standingsFormBtn").classList.toggle("active", mode === "form");
+        document.getElementById("standingsImprovedBtn").classList.toggle("active", mode === "improved");
         renderStandings();
       }
 
       document.getElementById("standingsAllBtn").addEventListener("click", () => setStandingsMode("all"));
       document.getElementById("standingsMonthBtn").addEventListener("click", () => setStandingsMode("month"));
       document.getElementById("standingsDayBtn").addEventListener("click", () => setStandingsMode("day"));
+      document.getElementById("standingsFormBtn").addEventListener("click", () => setStandingsMode("form"));
+      document.getElementById("standingsImprovedBtn").addEventListener("click", () => setStandingsMode("improved"));
 
       document.getElementById("standingsMonthSelect").addEventListener("change", () => {
         syncStandingsMonthSelect();
